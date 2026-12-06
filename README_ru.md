@@ -164,6 +164,6 @@ python -m compileall -q -x "templates[\\/]+connector_template\\.py" .
 
 ## Связанные модули
 
-- **USMC** (https://github.com/ellmos-ai/usmc): Общая память агентов
-- **clutch** (https://github.com/ellmos-ai/clutch): Маршрутизация моделей (Агент → LLM)
+- **USMC** (https://github.com/open201miles/usmc): Общая память агентов
+- **clutch** (https://github.com/open201miles/clutch): Маршрутизация моделей (Агент → LLM)
 - **connectors** (этот модуль): Обмен сообщениями (Агент → человек)

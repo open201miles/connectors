@@ -164,6 +164,6 @@ python -m compileall -q -x "templates[\\/]+connector_template\\.py" .
 
 ## 関連モジュール
 
-- **USMC** (https://github.com/ellmos-ai/usmc): エージェント間共有メモリ
-- **clutch** (https://github.com/ellmos-ai/clutch): モデルルーティング（エージェントから LLM へ）
+- **USMC** (https://github.com/open201miles/usmc): エージェント間共有メモリ
+- **clutch** (https://github.com/open201miles/clutch): モデルルーティング（エージェントから LLM へ）
 - **connectors**（このモジュール）: メッセージング（エージェントから人間へ）

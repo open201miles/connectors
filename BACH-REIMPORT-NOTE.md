@@ -7,7 +7,7 @@
 
 Das neutrale `connectors`-Modul wurde aus `BACH/system/connectors/` extrahiert
 und als eigenständiges, BACH-freies Modul veröffentlicht (v1.0.0):
-https://github.com/ellmos-ai/connectors
+https://github.com/open201miles/connectors
 
 ## Offene Frage für BACH
 

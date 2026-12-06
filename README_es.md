@@ -164,6 +164,6 @@ genera un módulo de conector concreto.
 
 ## Módulos relacionados
 
-- **USMC** (https://github.com/ellmos-ai/usmc): Memoria compartida entre agentes
-- **clutch** (https://github.com/ellmos-ai/clutch): Enrutamiento de modelos (Agente a LLM)
+- **USMC** (https://github.com/open201miles/usmc): Memoria compartida entre agentes
+- **clutch** (https://github.com/open201miles/clutch): Enrutamiento de modelos (Agente a LLM)
 - **connectors** (este módulo): Mensajería (Agente a humano)

@@ -71,10 +71,10 @@ Template-Dateien: `templates/*_template.yaml` (Signal, Discord, Telegram, WhatsA
 ## Geschwister-Ökosystem (16 Partner-Repositories)
 
 - `ellmos-ai/bach`: Kognitiver Kern für autonome Agenten
-- `ellmos-ai/usmc`: Universal Shared Memory Coordinator (Agent-zu-Agent-Zustand)
-- `ellmos-ai/clutch`: Dynamisches LLM-Routing & Model Fallback
+- `open201miles/usmc`: Universal Shared Memory Coordinator (Agent-zu-Agent-Zustand)
+- `open201miles/clutch`: Dynamisches LLM-Routing & Model Fallback
 - `ellmos-ai/companion-for-agy`: PTY stdout Telemetrie-Erfassung
-- `ellmos-ai/system-gap-master`: Multi-Host Filesystem & Conflict Management
+- `open201miles/system-gap-master`: Multi-Host Filesystem & Conflict Management
 - `dev-bricks/lock-master`: Verteilte Concurrency & kooperatives Locking
 - `dev-bricks/ticket-master`: Asynchrone Ticketwarteschlangen & Aufgabenverteilung
 - `dev-bricks/automation-master`: Multi-Agent Flotten-Orchestrierung
@@ -83,8 +83,8 @@ Template-Dateien: `templates/*_template.yaml` (Signal, Discord, Telegram, WhatsA
 - `file-bricks/ProSync`: Lokale Echtzeit-Ordnersynchronisation & Multi-Drive Mirror
 - `file-bricks/ExplorerPro`: Windows Shell Extensions & Datei-Inspektion
 - `doc-bricks/FormularErstellen`: Vorlagengesteuerte Dokumenten- und Formularerstellung
-- `ellmos-ai/n8n-manager-mcp`: Autonome n8n-Workflow-Steuerung über MCP
-- `ellmos-ai/ellmos-homebase-mcp`: Lokale Smart-Home Telemetrie & MCP Gateway
+- `open201miles/n8n-manager-mcp`: Autonome n8n-Workflow-Steuerung über MCP
+- `open201miles/homebase-mcp`: Lokale Smart-Home Telemetrie & MCP Gateway
 - `open-bricks/.github`: Zentrale Open-Source Governance & CI Workflows
 
 ## Validierung & Testbefehle
