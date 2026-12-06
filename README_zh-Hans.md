@@ -161,6 +161,6 @@ python -m compileall -q -x "templates[\\/]+connector_template\\.py" .
 
 ## 相关模块
 
-- **USMC** (https://github.com/ellmos-ai/usmc)：智能体间共享内存
-- **clutch** (https://github.com/ellmos-ai/clutch)：模型路由（智能体到 LLM）
+- **USMC** (https://github.com/open201miles/usmc)：智能体间共享内存
+- **clutch** (https://github.com/open201miles/clutch)：模型路由（智能体到 LLM）
 - **connectors**（本模块）：消息传递（智能体到人类）

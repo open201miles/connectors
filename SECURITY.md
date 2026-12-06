@@ -24,7 +24,7 @@ If you discover a security vulnerability in this project, please do **not** open
 ### Preferred Channels / Bevorzugte Meldewege
 
 1. **GitHub Security Advisory (Recommended / Empfohlen):**
-   Open a private advisory via [GitHub Security Advisories](https://github.com/ellmos-ai/connectors/security/advisories/new).
+   Open a private advisory via [GitHub Security Advisories](https://github.com/open201miles/connectors/security/advisories/new).
 2. **Direct Maintainer Contact:**
    Reach out via dedicated security contact emails: `security@open-bricks.org`, `security@ellmos.ai`, `lukas@open-bricks.org`, or maintainer email `support@lukasgeiger.com`.
 

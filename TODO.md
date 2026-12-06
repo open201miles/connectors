@@ -9,7 +9,7 @@ Status: `v1.2.2 — funktionsfähig, veröffentlicht; CI-/Release-Nachweise sync
 | Tests | OK | 67 lokale, netzfreie Tests bestanden (100% grün). |
 | Compile | OK | Lokale Produktions- und Testmodule kompilieren fehlerfrei (Exit 0). |
 | Final Gate | AKTUELL | Version 1.2.2 konsistent in VERSION, pyproject.toml, README und CHANGELOG. |
-| Release | Veröffentlicht | Repository veröffentlicht: https://github.com/ellmos-ai/connectors. Tagging/Release erfolgt nach separater Freigabe. |
+| Release | Veröffentlicht | Repository veröffentlicht: https://github.com/open201miles/connectors. Tagging/Release erfolgt nach separater Freigabe. |
 
 ## Review 2026-07-15 (Security-/Dependency-Audit)
 
@@ -58,13 +58,13 @@ Status: `v1.2.2 — funktionsfähig, veröffentlicht; CI-/Release-Nachweise sync
 
 - [ ] BACH-Reimport evaluieren (siehe BACH-REIMPORT-NOTE.md)
 - [ ] Gardener-Integration prüfen
-- [x] Entscheidung: eigenständiges Repository (veröffentlicht als `ellmos-ai/connectors`)
+- [x] Entscheidung: eigenständiges Repository (veröffentlicht als `open201miles/connectors`)
 
 ### Release
 
 - [x] `pyproject.toml` erstellen
 - [x] Security-Audit (keine echten Secrets in Quellen)
-- [x] GitHub-Repo angelegt und veröffentlicht (`ellmos-ai/connectors`)
+- [x] GitHub-Repo angelegt und veröffentlicht (`open201miles/connectors`)
 - [ ] Release-Tag `v1.1.0` setzen — CHANGELOG und Version-Badge führen v1.1.0,
       `gh release list` ist leer; wer die Version sucht, findet keinen Anhaltspunkt.
 - [ ] Entscheiden, ob `ellmos-connectors` auf PyPI veröffentlicht wird

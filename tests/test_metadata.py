@@ -192,10 +192,10 @@ class MetadataAndDiscoverabilityContractTests(unittest.TestCase):
 
         required_siblings = [
             "ellmos-ai/bach",
-            "ellmos-ai/usmc",
-            "ellmos-ai/clutch",
+            "open201miles/usmc",
+            "open201miles/clutch",
             "ellmos-ai/companion-for-agy",
-            "ellmos-ai/system-gap-master",
+            "open201miles/system-gap-master",
             "dev-bricks/lock-master",
             "dev-bricks/ticket-master",
             "dev-bricks/automation-master",
@@ -204,8 +204,8 @@ class MetadataAndDiscoverabilityContractTests(unittest.TestCase):
             "file-bricks/ProSync",
             "file-bricks/ExplorerPro",
             "doc-bricks/FormularErstellen",
-            "ellmos-ai/n8n-manager-mcp",
-            "ellmos-ai/ellmos-homebase-mcp",
+            "open201miles/n8n-manager-mcp",
+            "open201miles/homebase-mcp",
             "open-bricks/.github",
         ]
         for sibling in required_siblings:
@@ -224,7 +224,7 @@ class MetadataAndDiscoverabilityContractTests(unittest.TestCase):
         self.assertIn("5 business days", sec_text)
         self.assertIn("Zero Runtime Secret Persistence", sec_text)
         self.assertIn("field(repr=False)", sec_text)
-        self.assertIn("https://github.com/ellmos-ai/connectors/security/advisories/new", sec_text)
+        self.assertIn("https://github.com/open201miles/connectors/security/advisories/new", sec_text)
         self.assertIn("security@open-bricks.org", sec_text)
         self.assertIn("lukas@open-bricks.org", sec_text)
 

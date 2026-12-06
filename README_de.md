@@ -7,7 +7,7 @@
 > Standalone, abhängigkeitsfreie Messaging-Connectoren für autonome KI-Agenten — Telegram, Discord, Signal, WhatsApp, Home Assistant, Webhooks, Slack und macOS iMessage.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![CI](https://github.com/ellmos-ai/connectors/actions/workflows/tests.yml/badge.svg)](https://github.com/ellmos-ai/connectors/actions/workflows/tests.yml)
+[![CI](https://github.com/open201miles/connectors/actions/workflows/tests.yml/badge.svg)](https://github.com/open201miles/connectors/actions/workflows/tests.yml)
 [![Version](https://img.shields.io/badge/Version-v1.2.2-blue.svg)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](pyproject.toml)
 [![Tests](https://img.shields.io/badge/tests-67%20passed%20%7C%20100%25-brightgreen.svg)](tests/)
@@ -22,7 +22,7 @@
 Extrahiert und entkoppelt aus [BACH](https://github.com/ellmos-ai/bach). Kein übergeordnetes Framework erforderlich. Null zwingende Laufzeit-Abhängigkeiten (100% Python-Standardbibliothek).
 
 > [!NOTE]
-> **LLM- & Agent-native Architektur**: `connectors` wurde speziell für autonome KI-Agenten, Multi-Agenten-Schwärme und kognitive Ausführungsschleifen (wie [BACH](https://github.com/ellmos-ai/bach), [USMC](https://github.com/ellmos-ai/usmc) und [clutch](https://github.com/ellmos-ai/clutch)) entwickelt. Es stellt einen abhängigkeitsfreien, standardisierten Messaging-Vertrag bereit (`connect()`, `send_message()`, `poll_threaded()`), der es Agenten ermöglicht, mit menschlichen Operatoren über plattformübergreifende Chat-Kanäle ohne Framework-Lock-in zu interagieren. Maschinenlesbarer Kontext unter [llms.txt](llms.txt).
+> **LLM- & Agent-native Architektur**: `connectors` wurde speziell für autonome KI-Agenten, Multi-Agenten-Schwärme und kognitive Ausführungsschleifen (wie [BACH](https://github.com/ellmos-ai/bach), [USMC](https://github.com/open201miles/usmc) und [clutch](https://github.com/open201miles/clutch)) entwickelt. Es stellt einen abhängigkeitsfreien, standardisierten Messaging-Vertrag bereit (`connect()`, `send_message()`, `poll_threaded()`), der es Agenten ermöglicht, mit menschlichen Operatoren über plattformübergreifende Chat-Kanäle ohne Framework-Lock-in zu interagieren. Maschinenlesbarer Kontext unter [llms.txt](llms.txt).
 
 ---
 
@@ -242,10 +242,10 @@ sequenceDiagram
 
 ```bash
 # Kernpaket (100% Standardbibliothek - keine externen Pip-Abhängigkeiten)
-pip install git+https://github.com/ellmos-ai/connectors.git
+pip install git+https://github.com/open201miles/connectors.git
 
 # Editierbare lokale Entwicklungsinstallation
-git clone https://github.com/ellmos-ai/connectors.git
+git clone https://github.com/open201miles/connectors.git
 cd connectors
 pip install -e ".[test,wizard]"
 ```
@@ -468,10 +468,10 @@ connector = create_connector(config, secret_adapter=BachSecretAdapter())
 | Repository | Organisation | Architektonische Rolle im Autonomen Agenten-Stack |
 |:---|:---|:---|
 | [`ellmos-ai/bach`](https://github.com/ellmos-ai/bach) | `ellmos-ai` | Kognitiver Kern für autonome Agenten & Multi-Agenten-Supervisor. |
-| [`ellmos-ai/usmc`](https://github.com/ellmos-ai/usmc) | `ellmos-ai` | Universal Shared Memory Coordinator (Agent-zu-Agent-Zustand). |
-| [`ellmos-ai/clutch`](https://github.com/ellmos-ai/clutch) | `ellmos-ai` | Dynamisches LLM-Routing, Fallback-Management & Kostenoptimierung. |
+| [`open201miles/usmc`](https://github.com/open201miles/usmc) | `ellmos-ai` | Universal Shared Memory Coordinator (Agent-zu-Agent-Zustand). |
+| [`open201miles/clutch`](https://github.com/open201miles/clutch) | `ellmos-ai` | Dynamisches LLM-Routing, Fallback-Management & Kostenoptimierung. |
 | [`ellmos-ai/companion-for-agy`](https://github.com/ellmos-ai/companion-for-agy) | `ellmos-ai` | PTY-stdout-Erfassung, interaktive Telemetrie & Laufzeit-Wrapper. |
-| [`ellmos-ai/system-gap-master`](https://github.com/ellmos-ai/system-gap-master) | `ellmos-ai` | Multi-Host-Dateisystemabgleich & Konflikt-Management. |
+| [`open201miles/system-gap-master`](https://github.com/open201miles/system-gap-master) | `ellmos-ai` | Multi-Host-Dateisystemabgleich & Konflikt-Management. |
 | [`dev-bricks/lock-master`](https://github.com/dev-bricks/lock-master) | `dev-bricks` | Verteilte Multi-Agenten-Parallelität & kooperatives Locking. |
 | [`dev-bricks/ticket-master`](https://github.com/dev-bricks/ticket-master) | `dev-bricks` | Asynchrone Ticketwarteschlangen & Aufgabenverteilung. |
 | [`dev-bricks/automation-master`](https://github.com/dev-bricks/automation-master) | `dev-bricks` | Multi-Agenten-Flottenorchestrierung & Headless-Controller. |
@@ -480,8 +480,8 @@ connector = create_connector(config, secret_adapter=BachSecretAdapter())
 | [`file-bricks/ProSync`](https://github.com/file-bricks/ProSync) | `file-bricks` | Performante Ordnerspiegelung & geräteübergreifender Dateisync. |
 | [`file-bricks/ExplorerPro`](https://github.com/file-bricks/ExplorerPro) | `file-bricks` | Erweiterte Windows Explorer Shell-Erweiterungen & Datei-Inspektoren. |
 | [`doc-bricks/FormularErstellen`](https://github.com/doc-bricks/FormularErstellen) | `doc-bricks` | Automatisierte Dokumentenerstellung & formularbasierte Workflows. |
-| [`ellmos-ai/n8n-manager-mcp`](https://github.com/ellmos-ai/n8n-manager-mcp) | `ellmos-ai` | Autonome n8n-Workflow-Verwaltung & Staging über MCP. |
-| [`ellmos-ai/ellmos-homebase-mcp`](https://github.com/ellmos-ai/ellmos-homebase-mcp) | `ellmos-ai` | Lokales Smart-Home-Gateway & Telemetrie-Schnittstelle über MCP. |
+| [`open201miles/n8n-manager-mcp`](https://github.com/open201miles/n8n-manager-mcp) | `ellmos-ai` | Autonome n8n-Workflow-Verwaltung & Staging über MCP. |
+| [`open201miles/homebase-mcp`](https://github.com/open201miles/homebase-mcp) | `ellmos-ai` | Lokales Smart-Home-Gateway & Telemetrie-Schnittstelle über MCP. |
 | [`open-bricks/.github`](https://github.com/open-bricks) | `open-bricks` | Zentrale Open-Source-Governance & geteilte CI-Vorlagen. |
 
 ---
@@ -512,7 +512,7 @@ Sicherheit und Datenschutz sind fundamentale Designprinzipien von `connectors`. 
 
 - **Unterstützte Versionen**: Sicherheitsupdates und Patches werden aktiv für `1.2.x` und `1.1.x` bereitgestellt.
 - **48-Stunden-Reaktions-SLA**: Jede Meldung erhält innerhalb von 48 Stunden eine Eingangsbestätigung und innerhalb von 5 Werktagen eine Ersteinschätzung.
-- **Meldekanal**: Sicherheitslücken bitte vertraulich über [GitHub Security Advisories](https://github.com/ellmos-ai/connectors/security/advisories/new) oder direkt über die in [`SECURITY.md`](SECURITY.md) hinterlegten Maintainer-Kontakte melden.
+- **Meldekanal**: Sicherheitslücken bitte vertraulich über [GitHub Security Advisories](https://github.com/open201miles/connectors/security/advisories/new) oder direkt über die in [`SECURITY.md`](SECURITY.md) hinterlegten Maintainer-Kontakte melden.
 
 ---
 

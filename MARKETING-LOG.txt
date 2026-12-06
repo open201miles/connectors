@@ -68,10 +68,10 @@
 `connectors` seamlessly interoperates with partner repositories across the `ellmos-ai`, `dev-bricks`, `file-bricks`, `doc-bricks`, and `open-bricks` ecosystem:
 
 1. [`ellmos-ai/bach`](https://github.com/ellmos-ai/bach): Autonomous cognitive agent core using `connectors` for external operator dispatch.
-2. [`ellmos-ai/usmc`](https://github.com/ellmos-ai/usmc): Universal Shared Memory Coordinator synchronizing agent states across nodes.
-3. [`ellmos-ai/clutch`](https://github.com/ellmos-ai/clutch): Dynamic LLM routing, inference fallbacks, and multi-model dispatch.
+2. [`open201miles/usmc`](https://github.com/open201miles/usmc): Universal Shared Memory Coordinator synchronizing agent states across nodes.
+3. [`open201miles/clutch`](https://github.com/open201miles/clutch): Dynamic LLM routing, inference fallbacks, and multi-model dispatch.
 4. [`ellmos-ai/companion-for-agy`](https://github.com/ellmos-ai/companion-for-agy): PTY stdout capture and interactive telemetry.
-5. [`ellmos-ai/system-gap-master`](https://github.com/ellmos-ai/system-gap-master): Multi-host filesystem reconciliation and sync conflict prevention.
+5. [`open201miles/system-gap-master`](https://github.com/open201miles/system-gap-master): Multi-host filesystem reconciliation and sync conflict prevention.
 6. [`dev-bricks/lock-master`](https://github.com/dev-bricks/lock-master): Distributed multi-agent concurrency and cooperative lock governance.
 7. [`dev-bricks/ticket-master`](https://github.com/dev-bricks/ticket-master): Asynchronous task queuing and autonomous ticket dispatching.
 8. [`dev-bricks/automation-master`](https://github.com/dev-bricks/automation-master): Multi-agent fleet orchestration and headless automation controllers.
@@ -80,8 +80,8 @@
 11. [`file-bricks/ProSync`](https://github.com/file-bricks/ProSync): Real-time folder mirroring and cross-drive synchronization.
 12. [`file-bricks/ExplorerPro`](https://github.com/file-bricks/ExplorerPro): Advanced Windows Explorer shell extensions and metadata inspectors.
 13. [`doc-bricks/FormularErstellen`](https://github.com/doc-bricks/FormularErstellen): Sovereign document drafting and form generation workflows.
-14. [`ellmos-ai/n8n-manager-mcp`](https://github.com/ellmos-ai/n8n-manager-mcp): Autonomous n8n workflow management and deployment over MCP.
-15. [`ellmos-ai/ellmos-homebase-mcp`](https://github.com/ellmos-ai/ellmos-homebase-mcp): Local-first smart home telemetry and agent bridge over MCP.
+14. [`open201miles/n8n-manager-mcp`](https://github.com/open201miles/n8n-manager-mcp): Autonomous n8n workflow management and deployment over MCP.
+15. [`open201miles/homebase-mcp`](https://github.com/open201miles/homebase-mcp): Local-first smart home telemetry and agent bridge over MCP.
 16. [`open-bricks/.github`](https://github.com/open-bricks): Global open-source umbrella governance and shared CI workflows.
 
 ---
