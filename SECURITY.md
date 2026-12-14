@@ -19,29 +19,32 @@
 
 ## Reporting a Vulnerability / Sicherheitslücke Melden
 
-If you discover a security vulnerability in this project, please do **not** open a public GitHub issue.
+If you discover a security vulnerability in this project, please do **not** put vulnerability details into a public GitHub issue. / Bitte **keine** Schwachstellendetails in ein öffentliches GitHub-Issue schreiben.
 
 ### Preferred Channels / Bevorzugte Meldewege
 
 1. **GitHub Security Advisory (Recommended / Empfohlen):**
    Open a private advisory via [GitHub Security Advisories](https://github.com/open201miles/connectors/security/advisories/new).
-2. **Direct Maintainer Contact:**
-   Reach out via dedicated security contact emails: `security@open-bricks.org`, `security@ellmos.ai`, `lukas@open-bricks.org`, or maintainer email `support@lukasgeiger.com`.
+2. **Fallback if the advisory link shows no reporting form / Ausweichweg, falls der Link kein Meldeformular zeigt** (private reporting is not enabled for this repository / private Meldungen sind für dieses Repository nicht aktiviert):
+   Open a [detail-free security contact request](https://github.com/open201miles/connectors/issues/new?title=Security%20contact%20request) that contains only the words "Security contact request" - no vulnerability details, logs, paths or data. A maintainer will then arrange a private channel. / Eine detailfreie Anfrage eröffnen, die nur „Security contact request“ enthält; ein Maintainer vereinbart dann einen vertraulichen Kanal.
+   There is currently no monitored security mailbox; please do not report by e-mail. / Derzeit gibt es kein überwachtes Sicherheitspostfach; bitte nicht per E-Mail melden.
 
 ### Information to Provide / Erforderliche Angaben
 
-Please include as much detail as possible:
+Please include as much detail as possible in the private advisory or channel:
 - Type of vulnerability (e.g., credential exposure, SSRF, command injection, path traversal)
 - Affected connector module (`telegram_connector.py`, `discord_connector.py`, `signal_connector.py`, `slack_connector.py`, `imessage_connector.py`, etc.)
 - Step-by-step reproduction instructions and minimal proof-of-concept
 - Potential impact and threat model
 - Suggested mitigation or patch (if available)
 
-### Response SLA / Reaktionszeiten
+### Response Targets / Reaktionsziele
 
 - **Acknowledgment:** Within 48 hours (Empfangsbestätigung innerhalb von 48 Stunden)
 - **Initial Assessment & Triage:** Within 5 business days (Ersteinschätzung innerhalb von 5 Werktagen)
 - **Fix & Advisory Release:** Coordinated disclosure following verified resolution
+
+These are best-effort maintainer targets, not a contractual guarantee. / Dies sind Best-Effort-Ziele der Maintainer, keine vertragliche Zusage.
 
 ---
 
