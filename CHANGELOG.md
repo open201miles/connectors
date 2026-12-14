@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Security contact fallback (2026-12-14):** `SECURITY.md` no longer names the retired security and maintainer mailboxes, which do not deliver. Private vulnerability reporting is not enabled for this repository, so `SECURITY.md` adds a detail-free "Security contact request" issue as fallback; there is no monitored security mailbox. The 48-hour / 5-business-day times are best-effort maintainer targets, not a contractual SLA. Badges are unchanged. `test_security_policy_integrity` now requires the fallback and forbids the dead addresses (no new test, so the documented test count stays unchanged); older changelog entries stay historical.
 - **Security (PB-13, #3996):** `HomeAssistantConnector` validates `domain`, `service`, `entity_id` (also inside service data), `event_type` and blocks dangerous domains (`shell_command`, `hassio`, `rest_command`, ...) before any network call, closing URL-path traversal / SSRF through the HA REST URL. `send_message` accepts `notify.<service>` recipients.
 - Validate the actual local GIF/PNG/SVG banner references, accessibility text and file signatures across all six READMEs, preserving EN/DE banner parity and the existing translated SVG banners.
 

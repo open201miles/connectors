@@ -225,8 +225,13 @@ class MetadataAndDiscoverabilityContractTests(unittest.TestCase):
         self.assertIn("Zero Runtime Secret Persistence", sec_text)
         self.assertIn("field(repr=False)", sec_text)
         self.assertIn("https://github.com/open201miles/connectors/security/advisories/new", sec_text)
-        self.assertIn("security@open-bricks.org", sec_text)
-        self.assertIn("lukas@open-bricks.org", sec_text)
+        # PVR is disabled for this repository and the old mailboxes do not deliver (2026-12-14).
+        self.assertIn("issues/new?title=Security%20contact%20request", sec_text)
+        self.assertIn("best-effort maintainer targets", sec_text)
+        for rel in ("SECURITY.md", "README.md", "README_de.md"):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            for domain in ("@ellmos.ai", "@open-bricks.org", "@lukasgeiger.com"):
+                self.assertNotIn(domain, text, f"Undeliverable {domain} contact in {rel}")
 
     def test_llms_txt_structure_and_timestamp(self):
         llms_path = ROOT / "llms.txt"
