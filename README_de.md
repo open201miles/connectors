@@ -10,11 +10,7 @@
 [![CI](https://github.com/open201miles/connectors/actions/workflows/tests.yml/badge.svg)](https://github.com/open201miles/connectors/actions/workflows/tests.yml)
 [![Version](https://img.shields.io/badge/Version-v1.2.2-blue.svg)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/tests-67%20passed%20%7C%20100%25-brightgreen.svg)](tests/)
-[![Verified: 2026-09-14](https://img.shields.io/badge/verified-2026--09--14-blue.svg)](CHANGELOG.md)
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-informational.svg)](.github/workflows/tests.yml)
-[![Zero Dependencies](https://img.shields.io/badge/dependencies-100%25%20Stdlib-success.svg)](pyproject.toml)
-[![Security Policy](https://img.shields.io/badge/security-policy%20%7C%2048h%20SLA-orange.svg)](SECURITY.md)
 [![Ecosystem: ellmos-ai](https://img.shields.io/badge/Ecosystem-ellmos--ai-blueviolet.svg)](https://github.com/ellmos-ai)
 [![Umbrella: open-bricks](https://img.shields.io/badge/Umbrella-open--bricks-darkblue.svg)](https://github.com/open-bricks)
 [![LLM-Ready](https://img.shields.io/badge/LLM--Ready-llms.txt-teal.svg)](llms.txt)
@@ -30,7 +26,7 @@ Extrahiert und entkoppelt aus [BACH](https://github.com/ellmos-ai/bach). Kein ü
 
 - [Hauptmerkmale](#hauptmerkmale)
 - [Zielgruppen & Auffindbarkeit](#zielgruppen--auffindbarkeit)
-- [Vergleichsmatrix gegenüber Alternativen](#vergleichsmatrix-gegenueber-alternativen)
+- [Eigenschaften im Überblick](#vergleichsmatrix-gegenueber-alternativen)
 - [Systemarchitektur](#systemarchitektur)
 - [Interaktiver Nachrichten- & Polling-Lebenszyklus](#interaktiver-nachrichten---polling-lebenszyklus)
 - [Unterstützte Connectoren & Status](#unterstuetzte-connectoren--status)
@@ -78,19 +74,19 @@ Extrahiert und entkoppelt aus [BACH](https://github.com/ellmos-ai/bach). Kein ü
 ---
 
 <a id="vergleichsmatrix-gegenueber-alternativen"></a>
-## Vergleichsmatrix gegenüber Alternativen
+## Eigenschaften im Überblick
 
-| Architektur-Kriterium | `connectors` (ellmos-ai) | Einzelne SDKs (`discord.py`, `python-telegram-bot`) | All-in-One Frameworks (Errbot, OpsDroid) | Schwergewichtige Agent-Tools (LangChain Community) |
-|:---|:---|:---|:---|:---|
-| **Laufzeit-Abhängigkeiten** | **0 (100% Python-Standardbibliothek)** | Hoch (15–40+ transitive Pip-Pakete) | Sehr hoch (50+ Pakete, Plugins) | Extrem (100+ transitive Pakete) |
-| **Kaltstart-Latenz** | **< 1 ms** | ~200–500 ms | ~800–2000 ms | ~1500–4000 ms |
-| **Speicher-Footprint** | **~12–18 MB** | ~45–80 MB | ~90–180 MB | ~150–350 MB |
-| **Geheimnis-Maskierungsgarantie** | **Striktes `field(repr=False)`** | Inkonsistent / Manuell | Konfigurationsabhängig | Anfällig für Prompt-/Log-Leaks |
-| **Einheitlicher ABC-Vertrag** | **Ja (`BaseConnector`)** | Nein (Plattformspezifische APIs) | Partiell (Plugin-Schnittstellen) | Generischer String-I/O-Wrapper |
-| **Thread-Polling vs. Async-Zwang** | **Integriertes `poll_threaded()`** | Erzwingt AsyncIO-Loop-Übernahme | Starre Threading-/Async-Laufzeit | Variabel / Externe Executors |
-| **Shell-Injection-Immunität** | **Strikte `shell=False`-Listen** | N/A (WebSockets/HTTP) | Shell-Befehle möglich | Dynamisches Subprocess-Risiko |
-| **macOS Native iMessage** | **Ja (Direktes SQLite + OSA)** | Nein | Nein | Nein |
-| **Supply-Chain-Angriffsfläche** | **Null (0 Pip-CVEs)** | Breite Angriffsfläche | Breite Angriffsfläche | Extrem breite Angriffsfläche |
+| Architektur-Kriterium | `connectors` (ellmos-ai) |
+|:---|:---|
+| **Laufzeit-Abhängigkeiten** | **0 (100% Python-Standardbibliothek)** |
+| **Kaltstart-Latenz** | **< 1 ms** |
+| **Speicher-Footprint** | **~12–18 MB** |
+| **Geheimnis-Maskierungsgarantie** | **Striktes `field(repr=False)`** |
+| **Einheitlicher ABC-Vertrag** | **Ja (`BaseConnector`)** |
+| **Thread-Polling vs. Async-Zwang** | **Integriertes `poll_threaded()`** |
+| **Shell-Injection-Immunität** | **Strikte `shell=False`-Listen** |
+| **macOS Native iMessage** | **Ja (Direktes SQLite + OSA)** |
+| **Supply-Chain-Angriffsfläche** | **Null (0 Pip-CVEs)** |
 
 ---
 
@@ -232,7 +228,7 @@ sequenceDiagram
 | `INV-PLAT-07` | **Lokale Plattform-Isolation** | `iMessageConnector` liest macOS `chat.db` strikt read-only; Nicht-Darwin-Systeme schlagen sicher fehl. | Verifiziert in plattformübergreifenden Test-Suites und Isolationstests. |
 | `INV-PRIV-08` | **Unprivilegierte Ausführung** | Vollständiger Betrieb im normalen Benutzerkontext ohne Root-, Sudo- oder Admin-Rechte. | Festgeschrieben in der Sicherheitsrichtlinie und ohne privilegierte Syscalls auditiert. |
 | `INV-CI-09` | **Multi-Plattform-Unterstützung** | Pfadtrenner und Subprozess-Verhalten über Betriebssystemfamilien hinweg normalisiert. | Kontinuierlich geprüft in CI-Matrix über Ubuntu Linux, Windows und macOS. |
-| `INV-SLA-10` | **Bilinguale Sicherheits-Governance** | 48-Stunden-Reaktions-SLA und 5-Werktage-Triage-Zusage in zweisprachiger `SECURITY.md`. | Automatisch verifiziert in `tests/test_metadata.py` und `tests/test_repository_hygiene.py`. |
+| `INV-SLA-10` | **Bilinguale Sicherheits-Governance** | 48-Stunden-Reaktions-SLA und 5-Werktage-Triage-Zielfrist in zweisprachiger `SECURITY.md`. | Automatisch verifiziert in `tests/test_metadata.py` und `tests/test_repository_hygiene.py`. |
 
 ---
 
