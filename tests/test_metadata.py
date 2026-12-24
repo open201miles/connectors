@@ -383,7 +383,6 @@ class MetadataAndDiscoverabilityContractTests(unittest.TestCase):
         self.assertIn("Self-Hosted Homelab Automators", readme_en)
         self.assertIn("Privacy-Conscious SecOps", readme_en)
         self.assertIn("Multi-Platform Dispatcher Builders", readme_en)
-        self.assertIn("Discovery Keywords & Topic Tags", readme_en)
 
         # German
         self.assertIn("Zielgruppen & Auffindbarkeit", readme_de)
@@ -391,7 +390,6 @@ class MetadataAndDiscoverabilityContractTests(unittest.TestCase):
         self.assertIn("Self-Hosted Homelab-Automatisierer", readme_de)
         self.assertIn("Datenschutzorientierte Enterprise-SecOps", readme_de)
         self.assertIn("Multi-Plattform Incident-Response-Entwickler", readme_de)
-        self.assertIn("Auffindbarkeits-Schlagwörter & Themen", readme_de)
 
     def test_comparative_matrix_vs_alternatives(self):
         readme_en = (ROOT / "README.md").read_text(encoding="utf-8")

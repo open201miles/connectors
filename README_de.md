@@ -69,7 +69,6 @@ Extrahiert und entkoppelt aus [BACH](https://github.com/ellmos-ai/bach). Kein ü
 | **Datenschutzorientierte Enterprise-SecOps** | Sicherheitsverantwortliche mit Fokus auf Software-Lieferkettenrisiken und Compliance. | Drittanbieter-SDKs ziehen Dutzende transitive Abhängigkeiten mit unvorhersehbarer CVE-Angriffsfläche und unkontrollierter Persistenz. | Strikte `dependencies = []`, unprivilegierte Ausführung im Benutzerkontext, Shell-Injection-Immunität (`shell=False`) und 48h-Sicherheits-SLA. |
 | **Multi-Plattform Incident-Response-Entwickler** | DevOps-Teams für unternehmenskritische Alarmierungsketten über Slack, iMessage, WhatsApp & Webhooks. | Redundanter SDK-Code, divergierende Authentifizierungen und fragile Fehlerbehandlung, die bei Netzfehlern abstürzt. | Einheitliche `send_message()`-Schnittstelle über alle 8 Kanäle mit sicherem Fail-Closed-Verhalten und isolierten Hintergrund-Threads. |
 
-**Auffindbarkeits-Schlagwörter & Themen:** `autonome-agenten`, `ki-messaging`, `zero-dependencies`, `stdlib-only`, `telegram-bot`, `discord-webhook`, `signal-cli`, `whatsapp-business-api`, `home-assistant-notify`, `slack-bot`, `apple-imessage`, `local-first`, `privacy-first`, `multi-agent-swarms`, `python-stdlib`.
 
 ---
 
