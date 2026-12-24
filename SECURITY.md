@@ -1,5 +1,9 @@
 # Security Policy / Sicherheitsrichtlinie
 
+> **Response times:** This is a small open-source project. All response times named in this repository are goals, not commitments.
+>
+> **Antwortzeiten:** Dies ist ein kleines Open-Source-Projekt. Alle in diesem Repository genannten Antwortzeiten sind Ziele, keine Zusagen.
+
 **Project:** `connectors` (`ellmos-connectors`)
 **Ecosystem:** [ellmos-ai](https://github.com/ellmos-ai)
 **Umbrella:** [open-bricks](https://github.com/open-bricks)

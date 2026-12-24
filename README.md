@@ -10,11 +10,7 @@
 [![CI](https://github.com/open201miles/connectors/actions/workflows/tests.yml/badge.svg)](https://github.com/open201miles/connectors/actions/workflows/tests.yml)
 [![Version](https://img.shields.io/badge/Version-v1.2.2-blue.svg)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/tests-67%20passed%20%7C%20100%25-brightgreen.svg)](tests/)
-[![Verified: 2026-09-14](https://img.shields.io/badge/verified-2026--09--14-blue.svg)](CHANGELOG.md)
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-informational.svg)](.github/workflows/tests.yml)
-[![Zero Dependencies](https://img.shields.io/badge/dependencies-100%25%20Stdlib-success.svg)](pyproject.toml)
-[![Security Policy](https://img.shields.io/badge/security-policy%20%7C%2048h%20SLA-orange.svg)](SECURITY.md)
 [![Ecosystem: ellmos-ai](https://img.shields.io/badge/Ecosystem-ellmos--ai-blueviolet.svg)](https://github.com/ellmos-ai)
 [![Umbrella: open-bricks](https://img.shields.io/badge/Umbrella-open--bricks-darkblue.svg)](https://github.com/open-bricks)
 [![LLM-Ready](https://img.shields.io/badge/LLM--Ready-llms.txt-teal.svg)](llms.txt)
@@ -30,7 +26,7 @@ Extracted and decoupled from [BACH](https://github.com/ellmos-ai/bach). No exter
 
 - [Key Features](#key-features)
 - [Target Personas & Discoverability](#target-personas--discoverability)
-- [Comparative Matrix vs Alternatives](#comparative-matrix-vs-alternatives)
+- [At a glance](#at-a-glance)
 - [System Architecture](#system-architecture)
 - [Interactive Messaging & Polling Lifecycle](#interactive-messaging--polling-lifecycle)
 - [Supported Connectors & Status](#supported-connectors--status)
@@ -72,23 +68,23 @@ Extracted and decoupled from [BACH](https://github.com/ellmos-ai/bach). No exter
 | **Privacy-Conscious SecOps** | Enterprise security officers auditing software supply chain risks. | Third-party SDKs pulling dozens of transitive dependencies with unpredictable CVE surfaces and disk persistence. | Strict `dependencies = []`, unprivileged user-mode execution, shell injection immunity (`shell=False`), and 48h security SLA. |
 | **Multi-Platform Dispatcher Builders** | DevOps teams routing alerting gateways across Slack, iMessage, WhatsApp & Webhooks. | Redundant SDK code, differing auth schemas, and fragile error handlers cascading crashes. | Single unified `send_message()` interface across all 8 channels with fail-closed error handling and isolated workers. |
 
-**Discovery Keywords & Topic Tags:** `autonomous-agents`, `ai-messaging`, `zero-dependencies`, `stdlib-only`, `telegram-bot`, `discord-webhook`, `signal-cli`, `whatsapp-business-api`, `home-assistant-notify`, `slack-bot`, `apple-imessage`, `local-first`, `privacy-first`, `multi-agent-swarms`, `python-stdlib`.
 
 ---
 
-## Comparative Matrix vs Alternatives
+<a id="comparative-matrix-vs-alternatives"></a>
+## At a glance
 
-| Architectural Criterion | `connectors` (ellmos-ai) | Individual SDKs (`discord.py`, `python-telegram-bot`) | All-in-One Frameworks (Errbot, OpsDroid) | Heavyweight Agent Tooling (LangChain community tools) |
-|:---|:---|:---|:---|:---|
-| **Runtime Dependencies** | **0 (100% Python Stdlib)** | High (15–40+ transitive pip packages) | Very High (50+ packages, plugins) | Extreme (100+ transitive packages) |
-| **Cold-Start Overhead** | **< 1 ms** | ~200–500 ms | ~800–2000 ms | ~1500–4000 ms |
-| **Memory Footprint** | **~12–18 MB** | ~45–80 MB | ~90–180 MB | ~150–350 MB |
-| **Secret Masking Guarantee** | **Strict `field(repr=False)`** | Inconsistent / Manual | Configuration dependent | Prone to prompt/log leakages |
-| **Unified Interface ABC** | **Yes (`BaseConnector`)** | No (Platform-specific APIs) | Partial (Plugin-specific models) | Generic string I/O wrapper |
-| **Thread Polling vs Async Lock** | **Built-in `poll_threaded()`** | Forces AsyncIO loop hijacking | Fixed threading/async runtime | Variable / External executor |
-| **Shell Injection Immunity** | **Strict `shell=False` lists** | N/A (WebSockets/HTTP) | Shell commands possible | Dynamic subprocess risk |
-| **macOS Native iMessage** | **Yes (Direct SQLite + OSA)** | No | No | No |
-| **Supply Chain Attack Surface** | **Zero (0 pip CVEs)** | Broad attack surface | Broad attack surface | Very broad attack surface |
+| Architectural Criterion | `connectors` (ellmos-ai) |
+|:---|:---|
+| **Runtime Dependencies** | **0 (100% Python Stdlib)** |
+| **Cold-Start Overhead** | **< 1 ms** |
+| **Memory Footprint** | **~12–18 MB** |
+| **Secret Masking Guarantee** | **Strict `field(repr=False)`** |
+| **Unified Interface ABC** | **Yes (`BaseConnector`)** |
+| **Thread Polling vs Async Lock** | **Built-in `poll_threaded()`** |
+| **Shell Injection Immunity** | **Strict `shell=False` lists** |
+| **macOS Native iMessage** | **Yes (Direct SQLite + OSA)** |
+| **Supply Chain Attack Surface** | **Zero (0 pip CVEs)** |
 
 ---
 
@@ -228,7 +224,7 @@ sequenceDiagram
 | `INV-PLAT-07` | **Local Platform Isolation** | `iMessageConnector` queries macOS `chat.db` read-only; non-Darwin platforms fail closed safely. | Verified in cross-platform test fixtures and mock isolation suites. |
 | `INV-PRIV-08` | **Unprivileged Execution** | Operates strictly within user-space without requiring root, sudo, or system elevation. | Hardened in security policy and audited against privileged syscalls. |
 | `INV-CI-09` | **Multi-Platform Support** | Platform path separators and sub-process execution normalized across OS families. | Verified in CI matrix across Ubuntu Linux, Windows, and macOS. |
-| `INV-SLA-10` | **Bilingual Security Governance** | 48-hour response SLA and 5-day triage commitment in dual-language `SECURITY.md`. | Verified in `tests/test_metadata.py` and `tests/test_repository_hygiene.py`. |
+| `INV-SLA-10` | **Bilingual Security Governance** | 48-hour response SLA and 5-day triage goal in dual-language `SECURITY.md`. | Verified in `tests/test_metadata.py` and `tests/test_repository_hygiene.py`. |
 
 ---
 
@@ -506,7 +502,7 @@ ruff check .
 Security and privacy are fundamental design requirements for `connectors`. We maintain a strict security response policy:
 
 - **Supported Versions**: Security updates and patches are actively provided for `1.2.x` and `1.1.x`.
-- **48-Hour Response SLA**: All security disclosures receive an acknowledgment within 48 hours and an initial triage assessment within 5 business days.
+- **48-Hour Response SLA**: All security disclosures should receive an acknowledgment within 48 hours and an initial triage assessment within 5 business days.
 - **Reporting Channel**: Disclose vulnerabilities privately via [GitHub Security Advisories](https://github.com/open201miles/connectors/security/advisories/new) or directly via maintainer contacts listed in [`SECURITY.md`](SECURITY.md).
 
 ---

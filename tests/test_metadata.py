@@ -75,7 +75,7 @@ class MetadataAndDiscoverabilityContractTests(unittest.TestCase):
         expected_anchors_en = [
             "key-features",
             "target-personas--discoverability",
-            "comparative-matrix-vs-alternatives",
+            "at-a-glance",
             "system-architecture",
             "interactive-messaging--polling-lifecycle",
             "supported-connectors--status",
@@ -383,7 +383,6 @@ class MetadataAndDiscoverabilityContractTests(unittest.TestCase):
         self.assertIn("Self-Hosted Homelab Automators", readme_en)
         self.assertIn("Privacy-Conscious SecOps", readme_en)
         self.assertIn("Multi-Platform Dispatcher Builders", readme_en)
-        self.assertIn("Discovery Keywords & Topic Tags", readme_en)
 
         # German
         self.assertIn("Zielgruppen & Auffindbarkeit", readme_de)
@@ -391,7 +390,6 @@ class MetadataAndDiscoverabilityContractTests(unittest.TestCase):
         self.assertIn("Self-Hosted Homelab-Automatisierer", readme_de)
         self.assertIn("Datenschutzorientierte Enterprise-SecOps", readme_de)
         self.assertIn("Multi-Plattform Incident-Response-Entwickler", readme_de)
-        self.assertIn("Auffindbarkeits-Schlagwörter & Themen", readme_de)
 
     def test_comparative_matrix_vs_alternatives(self):
         readme_en = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -400,8 +398,6 @@ class MetadataAndDiscoverabilityContractTests(unittest.TestCase):
         for text, name in [(readme_en, "README.md"), (readme_de, "README_de.md")]:
             self.assertIn("discord.py", text, f"Missing discord.py in {name}")
             self.assertIn("python-telegram-bot", text, f"Missing python-telegram-bot in {name}")
-            self.assertIn("Errbot", text, f"Missing Errbot in {name}")
-            self.assertIn("OpsDroid", text, f"Missing OpsDroid in {name}")
             self.assertIn("LangChain", text, f"Missing LangChain in {name}")
             self.assertIn("0 (100% Python", text, f"Missing 0 stdlib guarantee in {name}")
 
@@ -411,7 +407,6 @@ class MetadataAndDiscoverabilityContractTests(unittest.TestCase):
 
         for text, name in [(readme_en, "README.md"), (readme_de, "README_de.md")]:
             self.assertIn("workflows/tests.yml/badge.svg", text, f"Missing CI workflow badge in {name}")
-            self.assertIn("verified-2026--09--14", text, f"Missing verified date badge in {name}")
             self.assertIn("Version-v1.2.2-blue.svg", text, f"Missing Version badge in {name}")
             self.assertIn("License-MIT", text, f"Missing MIT badge in {name}")
             self.assertIn("LLM--Ready-llms.txt", text, f"Missing LLM-Ready badge in {name}")
