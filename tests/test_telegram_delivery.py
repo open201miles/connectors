@@ -2,6 +2,7 @@
 
 import io
 import json
+import threading
 import urllib.error
 from unittest.mock import patch
 
@@ -24,8 +25,24 @@ def response(payload):
     return io.BytesIO(json.dumps(payload).encode())
 
 
-def success():
-    return response({"ok": True, "result": {"id": 123}})
+def bot_info():
+    return {"id": 123, "is_bot": True, "first_name": "Test"}
+
+
+def sent(chat=17, message=44):
+    return {"message_id": message, "date": 123, "chat": {"id": chat, "type": "private"}}
+
+
+def success(result=None):
+    return response({"ok": True, "result": sent() if result is None else result})
+
+
+def reply(req, **_kwargs):
+    if req.full_url.endswith("/getMe"):
+        return success(bot_info())
+    if req.full_url.endswith("/getUpdates"):
+        return success([])
+    return success(sent(int(json.loads(req.data)["chat_id"])))
 
 
 def parse_error():
@@ -35,7 +52,7 @@ def parse_error():
 @pytest.fixture(autouse=True)
 def transport():
     with patch("urllib.request.urlopen") as mock, patch("connectors.telegram_connector.time.sleep"):
-        mock.side_effect = lambda *_a, **_kw: success()
+        mock.side_effect = reply
         yield mock
 
 
@@ -50,7 +67,7 @@ def test_sending_needs_a_verified_connection(transport, token):
 
 def test_failed_connection_stops_sending_until_reconnected(transport):
     conn = bot()
-    transport.side_effect = [response({"ok": False}), success(), success()]
+    transport.side_effect = [response({"ok": False}), success(bot_info()), success()]
     assert not conn.connect()
     assert not conn.send_message("17", "draft")
     assert transport.call_count == 1
@@ -118,7 +135,7 @@ def test_late_get_me_cannot_reconnect_after_disconnect(transport):
 
     def late(*_args, **_kwargs):
         conn.disconnect()
-        return success()
+        return success(bot_info())
 
     transport.side_effect = late
     assert not conn.connect()
@@ -134,7 +151,7 @@ def test_no_plain_fallback_across_disconnect(transport, reconnect):
 
     def late(*_args, **_kwargs):
         conn.disconnect()
-        transport.side_effect = lambda *_a, **_kw: success()
+        transport.side_effect = reply
         if reconnect:
             assert conn.connect()
         return response(parse_error())
@@ -180,3 +197,166 @@ def test_a_timeout_on_plain_text_is_not_retried(transport):
     transport.side_effect = [response(parse_error()), TimeoutError(), success()]
     assert not conn.send_message("", "draft")
     assert transport.call_count == 3
+
+
+@pytest.mark.parametrize("data", [
+    {"ok": "false", "result": bot_info()},
+    {"ok": 1, "result": bot_info()},
+    {"ok": True, "result": True}, {"ok": True, "result": "yes"},
+    {"ok": True, "result": {"error": "failed"}},
+    {"ok": True, "result": {"id": 1, "is_bot": False, "first_name": "Test"}},
+    {"ok": True, "result": {**bot_info(), "id": True}},
+    {"ok": True, "result": {**bot_info(), "id": -1}},
+    {"ok": True, "result": {**bot_info(), "first_name": ""}},
+    {"ok": True, "result": bot_info(), "error_code": 400},
+])
+def test_connection_requires_a_bot_receipt(transport, data):
+    conn = bot()
+    transport.side_effect = [response(data), success()]
+    assert not conn.connect()
+    assert conn.status is ConnectorStatus.ERROR
+    assert not conn.send_message("", "draft")
+    assert transport.call_count == 1
+
+
+@pytest.mark.parametrize("data", [
+    {"ok": "false", "result": sent()}, {"ok": True, "result": {"error": "failed"}},
+    {"ok": True, "result": True}, {"ok": True, "result": sent(18)},
+    {"ok": True, "result": sent(message=False)}, {"ok": True, "result": sent(message=-1)},
+    {"ok": True, "result": {**sent(), "date": 0}},
+    {"ok": True, "result": {**sent(), "chat": {}}},
+    {"ok": True, "result": sent(), "error_code": 400},
+])
+def test_success_needs_a_matching_message(transport, data):
+    conn = bot()
+    assert conn.connect()
+    transport.side_effect = [response(data), success()]
+    assert not conn.send_message("", "draft")
+    assert transport.call_count == 2
+
+
+@pytest.mark.parametrize("http", [True, False])
+@pytest.mark.parametrize("raw", [
+    json.dumps({**parse_error(), "result": sent()}),
+    json.dumps({**parse_error(), "result": None}),
+    json.dumps({**parse_error(), "error_code": 400.0}),
+    json.dumps({**parse_error(), "description": "Bad Request: can't parse entitiesX: text"}),
+    json.dumps({**parse_error(), "description": "Bad Request: can't parse entities: "}),
+    '{"ok": true, ' + json.dumps(parse_error())[1:],
+    '{"error_code": 429, ' + json.dumps(parse_error())[1:],
+])
+def test_ambiguous_format_errors_do_not_trigger_fallback(transport, http, raw):
+    conn = bot()
+    assert conn.connect()
+    bad = io.BytesIO(raw.encode())
+    if http:
+        bad = urllib.error.HTTPError("https://example.invalid", 400, "Bad Request", {}, bad)
+    transport.side_effect = [bad, success()]
+    assert not conn.send_message("", "draft")
+    assert transport.call_count == 2
+
+
+def test_message_zero_is_valid_and_channel_names_are_supported(transport):
+    conn = bot()
+    assert conn.connect()
+    result = sent(-23, 0)
+    result["chat"].update(type="channel", username="DemoChannel")
+    transport.side_effect = [success(result)]
+    assert conn.send_message("@demochannel", "draft")
+
+
+def updates():
+    return [{"update_id": i, "message": {"chat": {"id": 17}, "text": "test", "date": 1}} for i in [3, 4]]
+
+
+@pytest.mark.parametrize("action", ["disconnect", "reconnect", "stop"])
+def test_late_poll_does_not_dispatch_or_advance_offset(transport, action):
+    conn = bot()
+    assert conn.connect()
+    entered, finish = threading.Event(), threading.Event()
+    calls = []
+
+    def delayed(req, **kwargs):
+        if not req.full_url.endswith("/getUpdates"):
+            return reply(req, **kwargs)
+        entered.set()
+        if not finish.wait(3):
+            raise AssertionError("event never released")
+        return success(updates())
+
+    transport.side_effect = delayed
+    thread, stop = conn.poll_threaded(calls.append, interval=0.005)
+    try:
+        assert entered.wait(2)
+        if action == "stop":
+            stop.set()
+        else:
+            assert conn.disconnect()
+            if action == "reconnect":
+                assert conn.connect()
+        finish.set()
+        thread.join(1)
+        assert not thread.is_alive()
+        assert calls == []
+        assert conn._last_update_id == 0
+    finally:
+        finish.set()
+        stop.set()
+        thread.join(2)
+
+
+def test_callback_disconnect_drops_rest_of_batch(transport):
+    conn = bot()
+    assert conn.connect()
+    transport.side_effect = [success(updates())]
+    calls = []
+
+    def consume(msg):
+        calls.append(msg)
+        conn.disconnect()
+
+    conn.poll_loop(consume, interval=0.001)
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("second", [False, True])
+@pytest.mark.parametrize("reconnect", [False, True])
+def test_disconnect_during_request_construction(transport, second, reconnect):
+    from urllib.request import Request
+
+    conn = bot()
+    assert conn.connect()
+    ready, finish = threading.Event(), threading.Event()
+    outcome = []
+    calls = []
+
+    def delayed(*args, **kwargs):
+        request = Request(*args, **kwargs)
+        if request.full_url.endswith("/sendMessage"):
+            calls.append(request)
+            if len(calls) == 1 + second:
+                ready.set()
+                if not finish.wait(3):
+                    raise AssertionError("request was never released")
+        return request
+
+    def fake(req, **kw):
+        if second and req.full_url.endswith("/sendMessage"):
+            return response(parse_error())
+        return reply(req, **kw)
+
+    transport.side_effect = fake
+    with patch("urllib.request.Request", side_effect=delayed):
+        thread = threading.Thread(target=lambda: outcome.append(conn.send_message("", "draft")))
+        thread.start()
+        try:
+            assert ready.wait(2)
+            conn.disconnect()
+            if reconnect:
+                assert conn.connect()
+        finally:
+            finish.set()
+            thread.join(3)
+    assert not thread.is_alive()
+    assert outcome == [False]
+    assert transport.call_count == 1 + second + reconnect

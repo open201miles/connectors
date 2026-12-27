@@ -256,6 +256,8 @@ Rufe vor dem Senden `connect()` auf und prüfe das Ergebnis. Nach `disconnect()`
 
 Wenn Telegram die Markdown-Formatierung ausdrücklich ablehnt, versucht der Connector es einmal mit Klartext. Bei Zeitüberschreitung bleibt die Zustellung ungewiss. Prüfe den Empfang, bevor du erneut sendest.
 
+Der Abruf setzt ebenfalls eine erfolgreiche Verbindung voraus. Nach dem Trennen verwirft der Connector verspätete Antworten des alten Abrufs. Startest du eine neue Verbindung, starte auch den Abruf neu. Bei widersprüchlichen Antworten meldet der Connector keinen Erfolg. Prüfe bei einer unklaren Rückmeldung den Zielchat.
+
 ```python
 import os
 from connectors import create_connector, ConnectorConfig

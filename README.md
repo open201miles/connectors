@@ -252,6 +252,8 @@ Check that `connect()` succeeds before sending. Reconnect after `disconnect()` o
 
 If Telegram explicitly rejects Markdown formatting, the connector tries plain text once. After a timeout, delivery is uncertain. Check for receipt before sending again.
 
+Polling also requires a successful connection. Disconnecting drops late updates from the previous connection. Start polling again after reconnecting. Conflicting responses do not confirm a connection or a delivery. Check the target chat if the result is uncertain.
+
 ```python
 import os
 from connectors import create_connector, ConnectorConfig

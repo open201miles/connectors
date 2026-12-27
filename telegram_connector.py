@@ -77,12 +77,49 @@ def _target_chat(value) -> str:
     return target if target == target.strip() and target != "0" else ""
 
 
+def _unique_fields(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError("Duplicate response field")
+        obj[key] = value
+    return obj
+
+
 def _markup_rejected(method, params, body) -> bool:
+    if method != "sendMessage" or not params or params.get("parse_mode") != "Markdown":
+        return False
+    if not isinstance(body, dict) or set(body) != {"ok", "error_code", "description"}:
+        return False
+    text = body["description"]
+    prefix = "bad request: can't parse entities:"
     return (
-        method == "sendMessage" and bool(params) and params.get("parse_mode") == "Markdown"
-        and isinstance(body, dict) and body.get("ok") is False and body.get("error_code") == 400
-        and str(body.get("description", "")).casefold().startswith("bad request: can't parse entities")
+        body["ok"] is False and type(body["error_code"]) is int and body["error_code"] == 400
+        and isinstance(text, str) and text.casefold().startswith(prefix) and bool(text[len(prefix):].strip())
     )
+
+
+def _bot_receipt(info) -> bool:
+    return (
+        isinstance(info, dict) and type(info.get("id")) is int and info["id"] > 0
+        and info.get("is_bot") is True
+        and isinstance(info.get("first_name"), str) and bool(info["first_name"].strip())
+    )
+
+
+def _message_receipt(result, target) -> bool:
+    if not (
+        isinstance(result, dict) and type(result.get("message_id")) is int and result["message_id"] >= 0
+        and type(result.get("date")) is int and result["date"] > 0 and isinstance(result.get("chat"), dict)
+    ):
+        return False
+    chat = result["chat"]
+    if type(chat.get("id")) is not int or not chat["id"]:
+        return False
+    if target.startswith("@"):
+        username = chat.get("username")
+        return isinstance(username, str) and bool(username) and username.casefold() == target[1:].casefold()
+    return str(chat["id"]) == target
 
 
 class TelegramConnector(BaseConnector):
@@ -107,7 +144,6 @@ class TelegramConnector(BaseConnector):
         self._default_recipient = _target_chat(owner)
         self._last_update_id = int(config.auth_config.get("last_update_id", 0))
         self._bot_info = None
-        self._polling = False
         self._state_lock = threading.Lock()
         self._connection = None
 
@@ -123,14 +159,14 @@ class TelegramConnector(BaseConnector):
             self._connection = connection = object()
 
         try:
-            result = self._api_call("getMe")
+            result = self._api_call("getMe", connection=connection)
         except Exception:
             result = None
 
         with self._state_lock:
             if self._connection is not connection:
                 return False
-            if not result:
+            if not _bot_receipt(result):
                 self._connection = None
                 self._status = ConnectorStatus.ERROR
                 return False
@@ -141,7 +177,6 @@ class TelegramConnector(BaseConnector):
     def disconnect(self) -> bool:
         """Polling und weitere Sendeversuche stoppen."""
         with self._state_lock:
-            self._polling = False
             self._connection = None
             self._bot_info = None
             self._status = ConnectorStatus.DISCONNECTED
@@ -162,13 +197,13 @@ class TelegramConnector(BaseConnector):
                 return False
         try:
             params = {"chat_id": target, "text": content}
-            result = self._api_call("sendMessage", {**params, "parse_mode": "Markdown"}, retries=1)
+            result = self._api_call("sendMessage", {**params, "parse_mode": "Markdown"}, retries=1, connection=connection)
             if result is _MARKUP_REJECTED:
                 with self._state_lock:
                     if self._connection is not connection:
                         return False
-                result = self._api_call("sendMessage", params, retries=1)
-            return result is not _MARKUP_REJECTED and bool(result)
+                result = self._api_call("sendMessage", params, retries=1, connection=connection)
+            return _message_receipt(result, target)
         except Exception as exc:
             print(f"[Telegram send_message Error] {type(exc).__name__}", file=sys.stderr)
             return False
@@ -179,21 +214,36 @@ class TelegramConnector(BaseConnector):
 
         Wenn owner_chat_id gesetzt: Nachrichten anderer Chats werden ignoriert.
         """
+        return list(self._messages(self._active_connection(), limit, None))
+
+    def _active_connection(self):
+        with self._state_lock:
+            return self._connection if self._status == ConnectorStatus.CONNECTED else None
+
+    def _current(self, connection, stop_event):
+        return (
+            connection is not None and connection is self._active_connection()
+            and (stop_event is None or not stop_event.is_set())
+        )
+
+    def _messages(self, connection, limit, stop_event):
+        if not self._current(connection, stop_event):
+            return
         try:
             params = {
                 "offset": self._last_update_id + 1,
                 "limit": min(limit, 100),
                 "timeout": 30,
             }
-            result = self._api_call("getUpdates", params, timeout=40)
-            if not result:
-                return []
+            result = self._api_call("getUpdates", params, timeout=40, connection=connection, stop_event=stop_event)
+            if not isinstance(result, list):
+                return
 
-            messages = []
             for update in result:
-                self._last_update_id = max(
-                    self._last_update_id, update.get("update_id", 0)
-                )
+                with self._state_lock:
+                    if connection is not self._connection or (stop_event and stop_event.is_set()):
+                        return
+                    self._last_update_id = max(self._last_update_id, update.get("update_id", 0))
 
                 msg = update.get("message")
                 if not msg:
@@ -216,7 +266,7 @@ class TelegramConnector(BaseConnector):
                 if not content:
                     continue
 
-                messages.append(Message(
+                yield Message(
                     channel="telegram",
                     sender=sender_id,
                     content=content,
@@ -229,13 +279,9 @@ class TelegramConnector(BaseConnector):
                         "sender_name": sender_name,
                         "update_id": update.get("update_id", 0),
                     },
-                ))
-
-            return messages
-        except Exception as e:
-            print(f"[Telegram get_messages Error] {type(e).__name__}: {e}",
-                  file=sys.stderr)
-            return []
+                )
+        except Exception as exc:
+            print(f"[Telegram get_messages Error] {type(exc).__name__}", file=sys.stderr)
 
     # ------------------------------------------------------------------
     # Polling Runtime
@@ -251,22 +297,19 @@ class TelegramConnector(BaseConnector):
             interval:   Sekunden zwischen Polls (Standard: 5).
             stop_event: threading.Event zum Stoppen von außen.
         """
-        self._polling = True
-        while self._polling and not (stop_event and stop_event.is_set()):
-            try:
-                for msg in self.get_messages():
-                    try:
-                        on_message(msg)
-                    except Exception as e:
-                        print(
-                            f"[Telegram on_message callback Error] "
-                            f"{type(e).__name__}: {e}",
-                            file=sys.stderr,
-                        )
-            except Exception as e:
-                print(f"[Telegram poll_loop Error] {type(e).__name__}: {e}",
-                      file=sys.stderr)
-            time.sleep(interval)
+        self._poll(self._active_connection(), on_message, interval, stop_event or threading.Event())
+
+    def _poll(self, connection, on_message, interval, stop_event):
+        while self._current(connection, stop_event):
+            for msg in self._messages(connection, 50, stop_event):
+                if not self._current(connection, stop_event):
+                    return
+                try:
+                    on_message(msg)
+                except Exception as exc:
+                    print(f"[Telegram on_message callback Error] {type(exc).__name__}", file=sys.stderr)
+            if not self._current(connection, stop_event) or stop_event.wait(interval):
+                return
 
     def poll_threaded(
         self,
@@ -280,8 +323,8 @@ class TelegramConnector(BaseConnector):
         """
         stop_event = threading.Event()
         thread = threading.Thread(
-            target=self.poll_loop,
-            args=(on_message, interval, stop_event),
+            target=self._poll,
+            args=(self._active_connection(), on_message, interval, stop_event),
             daemon=True,
             name="connectors-telegram-poll",
         )
@@ -293,7 +336,7 @@ class TelegramConnector(BaseConnector):
     # ------------------------------------------------------------------
 
     def _api_call(self, method: str, params: Optional[dict] = None,
-                  retries: int = 3, timeout: int = 15):
+                  retries: int = 3, timeout: int = 15, *, connection, stop_event=None):
         """Telegram Bot API aufrufen (urllib, mit Retry bei Netzwerkfehlern).
 
         Args:
@@ -301,6 +344,8 @@ class TelegramConnector(BaseConnector):
             params:  Parameter als dict (optional).
             retries: Anzahl Wiederholungsversuche.
             timeout: HTTP-Timeout in Sekunden (bei Long-Polling höher setzen).
+            connection: Kennung des Verbindungsversuchs oder der aktiven Verbindung.
+            stop_event: Optionales Abbruchsignal für das Polling.
 
         Returns:
             API-Result-Objekt, _MARKUP_REJECTED bei abgewiesenem Markdown oder None bei Fehler.
@@ -317,10 +362,16 @@ class TelegramConnector(BaseConnector):
             else:
                 req = urllib.request.Request(url)
 
+            # Letzter Zustandsabgleich nach dem Aufbau, auch vor jedem neuen Versuch.
+            with self._state_lock:
+                if connection is None or connection is not self._connection or (stop_event and stop_event.is_set()):
+                    return None
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as resp:
-                    body = json.loads(resp.read().decode("utf-8"))
-                    if body.get("ok"):
+                    body = json.loads(resp.read().decode("utf-8"), object_pairs_hook=_unique_fields)
+                    if not isinstance(body, dict):
+                        return None
+                    if body.get("ok") is True and "error_code" not in body and "error" not in body:
                         return body.get("result")
                     if _markup_rejected(method, params, body):
                         return _MARKUP_REJECTED
@@ -331,11 +382,16 @@ class TelegramConnector(BaseConnector):
                             file=sys.stderr,
                         )
                     return None
+            except ValueError:
+                return None
             except urllib.error.HTTPError as e:
                 if method == "sendMessage" and e.code == 400 and params and params.get("parse_mode"):
                     try:
                         with e:
-                            body = json.loads(e.read(8192))
+                            raw = e.read(8193)
+                            if len(raw) > 8192:
+                                return None
+                            body = json.loads(raw, object_pairs_hook=_unique_fields)
                     except (ValueError, OSError):
                         return None
                     if _markup_rejected(method, params, body):
