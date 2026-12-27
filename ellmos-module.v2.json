@@ -8,6 +8,11 @@
   "kind": "library",
   "status": "active",
   "visibility": "public",
+  "languages": ["de", "en", "es", "ja", "ru", "zh"],
+  "docs": {
+    "readme": "README.md",
+    "doc_de": "README_de.md"
+  },
   "provides": [
     "connector.messaging",
     "connector.webhook"
