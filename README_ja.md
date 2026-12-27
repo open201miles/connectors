@@ -33,6 +33,8 @@ BACH には存在しませんでした。基本的な送信専用 HTTP POST コ�
 
 ## クイックスタート
 
+Telegram の送受信には `connect()` の成功が必要です。`disconnect()` の後は再接続し、ポーリングを再開してください。宛先が `""` の場合は `owner_chat_id` を使います。明示的に指定された宛先への送信が許可されているかどうかは、アプリ側で確認してください。タイムアウト時は、再送する前に送信先のチャットを確認してください。
+
 ```python
 import os
 from connectors import create_connector, ConnectorConfig

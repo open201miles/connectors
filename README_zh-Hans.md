@@ -32,6 +32,8 @@ WhatsApp、Home Assistant 和通用 HTTP Webhook。
 
 ## 快速开始
 
+收发 Telegram 消息前，请确认 `connect()` 已成功。调用 `disconnect()` 后，请重新连接并重新启动轮询。收件人设为 `""` 时使用 `owner_chat_id`。应用需要检查是否允许向指定的目标发送消息。如果请求超时，请先查看目标聊天，再决定是否重发。
+
 ```python
 import os
 from connectors import create_connector, ConnectorConfig

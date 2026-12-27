@@ -33,6 +33,8 @@ de salida HTTP POST y está claramente marcado como stub/base.
 
 ## Inicio rápido
 
+Para enviar o recibir mensajes de Telegram, comprueba que `connect()` se haya completado correctamente. Tras `disconnect()`, vuelve a conectar e inicia de nuevo la consulta de mensajes. Un destinatario vacío (`""`) usa `owner_chat_id`. La aplicación debe comprobar los destinos explícitos. Si se agota el tiempo de espera, verifica el chat antes de volver a enviar.
+
 ```python
 import os
 from connectors import create_connector, ConnectorConfig

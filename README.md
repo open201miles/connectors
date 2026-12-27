@@ -248,6 +248,12 @@ pip install -e ".[test,wizard]"
 
 ### Basic Telegram Usage
 
+Check that `connect()` succeeds before sending. Reconnect after `disconnect()` or a failed connection attempt. Disconnecting cannot recall a message already in transit. An empty recipient (`""`) uses the configured chat ID. An explicit ID selects the destination. The incoming message filter is independent, so the calling application must check which destinations are allowed.
+
+If Telegram explicitly rejects Markdown formatting, the connector tries plain text once. After a timeout, delivery is uncertain. Check for receipt before sending again.
+
+Polling also requires a successful connection. Disconnecting drops late updates from the previous connection. Start polling again after reconnecting. Conflicting responses do not confirm a connection or a delivery. Check the target chat if the result is uncertain.
+
 ```python
 import os
 from connectors import create_connector, ConnectorConfig
