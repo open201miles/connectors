@@ -67,6 +67,24 @@ from connectors.base import (
 )
 
 
+_MARKUP_REJECTED = object()
+
+
+def _target_chat(value) -> str:
+    if isinstance(value, bool) or not isinstance(value, (str, int)):
+        return ""
+    target = str(value)
+    return target if target == target.strip() and target != "0" else ""
+
+
+def _markup_rejected(method, params, body) -> bool:
+    return (
+        method == "sendMessage" and bool(params) and params.get("parse_mode") == "Markdown"
+        and isinstance(body, dict) and body.get("ok") is False and body.get("error_code") == 400
+        and str(body.get("description", "")).casefold().startswith("bad request: can't parse entities")
+    )
+
+
 class TelegramConnector(BaseConnector):
     """Telegram Bot API Connector mit Polling-Runtime.
 
@@ -84,64 +102,75 @@ class TelegramConnector(BaseConnector):
                  secret_adapter: Optional[SecretAdapter] = None):
         super().__init__(config, secret_adapter)
         self._bot_token = self._resolve_secret(config.auth_config, "bot_token")
-        self._owner_chat_id = str(config.options.get("owner_chat_id", ""))
+        owner = config.options.get("owner_chat_id", "")
+        self._owner_chat_id = str(owner)
+        self._default_recipient = _target_chat(owner)
         self._last_update_id = int(config.auth_config.get("last_update_id", 0))
         self._bot_info = None
         self._polling = False
+        self._state_lock = threading.Lock()
+        self._connection = None
 
     def connect(self) -> bool:
-        """Verbindung prüfen via getMe."""
-        if not self._bot_token:
-            self._status = ConnectorStatus.ERROR
-            return False
+        """Verbindung prüfen. Späte Antworten dürfen keine getrennte Verbindung reaktivieren."""
+        with self._state_lock:
+            self._bot_info = None
+            self._connection = None
+            if not isinstance(self._bot_token, str) or not self._bot_token.strip():
+                self._status = ConnectorStatus.ERROR
+                return False
+            self._status = ConnectorStatus.CONNECTING
+            self._connection = connection = object()
 
-        self._status = ConnectorStatus.CONNECTING
         try:
             result = self._api_call("getMe")
-            if result:
-                self._bot_info = result
-                self._status = ConnectorStatus.CONNECTED
-                return True
         except Exception:
-            pass
+            result = None
 
-        self._status = ConnectorStatus.ERROR
-        return False
+        with self._state_lock:
+            if self._connection is not connection:
+                return False
+            if not result:
+                self._connection = None
+                self._status = ConnectorStatus.ERROR
+                return False
+            self._bot_info = result
+            self._status = ConnectorStatus.CONNECTED
+            return True
 
     def disconnect(self) -> bool:
-        """Polling stoppen (Telegram benötigt keinen expliziten Disconnect)."""
-        self._polling = False
-        self._status = ConnectorStatus.DISCONNECTED
+        """Polling und weitere Sendeversuche stoppen."""
+        with self._state_lock:
+            self._polling = False
+            self._connection = None
+            self._bot_info = None
+            self._status = ConnectorStatus.DISCONNECTED
         return True
 
     def send_message(self, recipient: str, content: str,
                      attachments: Optional[List[str]] = None) -> bool:
-        """Nachricht an chat_id senden.
+        """Nach erfolgreichem connect() an den gewählten Chat senden.
 
-        Versucht zuerst Markdown; bei Parse-Fehler automatisch Plain-Text.
-        attachments werden derzeit NICHT unterstuetzt (Warnung auf stderr).
+        Ohne Empfänger gilt die konfigurierte Chat-ID. Nur abgewiesenes Markdown
+        wird im selben Verbindungszyklus einmal als Klartext wiederholt.
         """
         self._warn_attachments_unsupported(attachments)
+        target = self._default_recipient if recipient == "" else _target_chat(recipient)
+        with self._state_lock:
+            connection = self._connection
+            if not target or connection is None or self._status != ConnectorStatus.CONNECTED:
+                return False
         try:
-            params = {
-                "chat_id": recipient or self._owner_chat_id,
-                "text": content,
-                "parse_mode": "Markdown",
-            }
-            result = self._api_call("sendMessage", params, retries=1)
-
-            if result is None:
-                # Retry ohne Markdown bei Parse-Fehlern
-                params = {
-                    "chat_id": recipient or self._owner_chat_id,
-                    "text": content,
-                }
-                result = self._api_call("sendMessage", params)
-
-            return result is not None
-        except Exception as e:
-            print(f"[Telegram send_message Error] {type(e).__name__}: {e}",
-                  file=sys.stderr)
+            params = {"chat_id": target, "text": content}
+            result = self._api_call("sendMessage", {**params, "parse_mode": "Markdown"}, retries=1)
+            if result is _MARKUP_REJECTED:
+                with self._state_lock:
+                    if self._connection is not connection:
+                        return False
+                result = self._api_call("sendMessage", params, retries=1)
+            return result is not _MARKUP_REJECTED and bool(result)
+        except Exception as exc:
+            print(f"[Telegram send_message Error] {type(exc).__name__}", file=sys.stderr)
             return False
 
     def get_messages(self, since: Optional[str] = None,
@@ -274,7 +303,7 @@ class TelegramConnector(BaseConnector):
             timeout: HTTP-Timeout in Sekunden (bei Long-Polling höher setzen).
 
         Returns:
-            API-Result-Objekt oder None bei Fehler.
+            API-Result-Objekt, _MARKUP_REJECTED bei abgewiesenem Markdown oder None bei Fehler.
         """
         url = self.API_BASE.format(token=self._bot_token, method=method)
 
@@ -293,6 +322,8 @@ class TelegramConnector(BaseConnector):
                     body = json.loads(resp.read().decode("utf-8"))
                     if body.get("ok"):
                         return body.get("result")
+                    if _markup_rejected(method, params, body):
+                        return _MARKUP_REJECTED
                     if attempt == retries - 1:
                         print(
                             f"[Telegram API Error] {method}: "
@@ -301,6 +332,14 @@ class TelegramConnector(BaseConnector):
                         )
                     return None
             except urllib.error.HTTPError as e:
+                if method == "sendMessage" and e.code == 400 and params and params.get("parse_mode"):
+                    try:
+                        with e:
+                            body = json.loads(e.read(8192))
+                    except (ValueError, OSError):
+                        return None
+                    if _markup_rejected(method, params, body):
+                        return _MARKUP_REJECTED
                 if e.code < 500:
                     print(f"[Telegram HTTP Error] {method}: HTTP {e.code}",
                           file=sys.stderr)

@@ -252,6 +252,10 @@ pip install -e ".[test,wizard]"
 
 ### Grundlegende Telegram-Nutzung
 
+Rufe vor dem Senden `connect()` auf und prüfe das Ergebnis. Nach `disconnect()` oder einem fehlgeschlagenen Verbindungsversuch ist dafür eine neue erfolgreiche Verbindung nötig. Eine bereits übertragene Nachricht lässt sich durch Trennen nicht zurückholen. Ein leerer Empfänger (`""`) verwendet die konfigurierte Chat-ID. Eine ausdrücklich angegebene ID wählt den Zielchat. Der Filter für eingehende Nachrichten bleibt davon unabhängig. Prüfe deshalb in der aufrufenden Anwendung, welche Ziele erlaubt sind.
+
+Wenn Telegram die Markdown-Formatierung ausdrücklich ablehnt, versucht der Connector es einmal mit Klartext. Bei Zeitüberschreitung bleibt die Zustellung ungewiss. Prüfe den Empfang, bevor du erneut sendest.
+
 ```python
 import os
 from connectors import create_connector, ConnectorConfig
