@@ -457,3 +457,42 @@ def test_a_late_notice_cannot_cross_connection_changes(transport, monkeypatch):
     monkeypatch.setattr(client, "_api_call", before_transport)
     assert not client.send_private_notice("17", "Test", expected_bot_id=123)
     transport.assert_called_once()
+
+
+@pytest.mark.parametrize("extra", [
+    {"text": "Other message"}, {"text": None}, {"text": {}}, {"text": ""},
+    {"text": "Test "}, {"text": "test"}, {"text": ["Test"]},
+    {"sender_chat": {"id": -15, "type": "channel"}},
+    {"via_bot": {"id": 124, "is_bot": True}}, {"sender_business_bot": {"id": 124, "is_bot": True}},
+    {"business_connection_id": "other"}, {"photo": [{"file_id": "demo"}]},
+    {"migrate_to_chat_id": -15}, {"new_chat_members": [bot_info()]},
+    {"caption": "Test"}, {"forward_origin": {"type": "user"}}, {"is_from_offline": True},
+    {"contact": {}}, {"poll": {}}, {"paid_media": {}}, {"video": {}}, {"rich_message": {}},
+    {"guest_bot_caller_user": {"id": 124}}, {"effect_id": "other"},
+    {"reply_to_message": sent(18)}, {"edit_date": 142}, {"reply_markup": {"inline_keyboard": []}},
+    {"receiver_user": {"id": 18}}, {"is_topic_message": True}, {"message_thread_id": 41},
+    {"chat": {"id": 17, "type": "private", "is_direct_messages": True}},
+    {"chat": {"id": 17, "type": "private", "is_forum": True}},
+    {"entities": "text"}, {"entities": [{}]}, {"entities": None},
+    {"has_protected_content": "yes"}, {"unknown_payload": "example"},
+])
+def test_one_plain_notice_does_not_confirm_a_conflicting_receipt(transport, extra):
+    client = bot()
+    assert client.connect()
+    receipt = {**sent(message=0), "from": bot_info(), "text": "Test", **extra}
+    transport.side_effect = [success(receipt)]
+    assert not client.send_private_notice(17, "Test", expected_bot_id=123)
+    assert transport.call_count == 2
+
+
+@pytest.mark.parametrize("extra", [
+    {}, {"text": "Geprüft."}, {"from": bot_info()}, {"text": "Geprüft.", "from": bot_info()},
+    {"text": "Geprüft.", "entities": [], "has_protected_content": True},
+    {"chat": {"id": 17, "type": "private", "first_name": "Alex", "username": "demo"}},
+])
+def test_private_receipt_accepts_matching_or_absent_optional_fields(transport, extra):
+    client = bot()
+    assert client.connect()
+    transport.side_effect = [success({**sent(message=0), **extra})]
+    assert client.send_private_notice(17, "Geprüft.", expected_bot_id=123)
+    assert transport.call_count == 2

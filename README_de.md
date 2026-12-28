@@ -268,6 +268,9 @@ Nach `connect()` kann eine Anwendung mit vorheriger Freigabe
 positive numerische Zielkennung muss mit dem eingerichteten privaten Chat
 übereinstimmen. Auch die Kennung des verbundenen Bots muss passen. Der Aufruf
 versucht den Versand genau einmal als Klartext, ohne Wechsel von Chat oder Format.
+Wenn die Antwort einen Text oder Absender enthält, muss er zum Auftrag passen.
+Bei Medien, Weiterleitungen, geschäftlichen Absendern, Formatierungen oder
+unbekannten Nachrichtenfeldern bleibt die Meldung unbestätigt.
 Eine passende Quittung bestätigt die Annahme durch die API. Sie sagt nichts darüber
 aus, ob jemand die Nachricht gelesen hat. Auch bei einer unklaren Antwort kann
 die Meldung schon angekommen sein. Deshalb nie automatisch wiederholen.

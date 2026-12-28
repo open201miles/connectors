@@ -122,6 +122,30 @@ def _message_receipt(result, target) -> bool:
     return str(chat["id"]) == target
 
 
+def _notice_receipt(receipt, target: str, content: str, bot_id: int) -> bool:
+    """Confirm only the simple private text response used for a routine notice."""
+    if not _message_receipt(receipt, target):
+        return False
+    chat = receipt["chat"]
+    if (chat.get("type") != "private" or chat.get("is_forum", False) is not False
+            or chat.get("is_direct_messages", False) is not False):
+        return False
+    # This operation has no business connection, forwarding, attachments or
+    # formatting. A different or richer result is inconclusive, never replayed.
+    allowed = {"message_id", "date", "chat", "from", "text", "entities", "has_protected_content"}
+    if not receipt.keys() <= allowed:
+        return False
+    if receipt.get("text", content) != content or receipt.get("entities", []) != []:
+        return False
+    if "has_protected_content" in receipt and receipt["has_protected_content"] is not True:
+        return False
+    if "from" not in receipt:
+        return True
+    sender = receipt["from"]
+    return (isinstance(sender, dict) and sender.get("is_bot") is True
+            and type(sender.get("id")) is int and sender["id"] == bot_id)
+
+
 class TelegramConnector(BaseConnector):
     """Telegram Bot API Connector mit Polling-Runtime.
 
@@ -229,13 +253,7 @@ class TelegramConnector(BaseConnector):
             content.encode("utf-8")
             receipt = self._api_call("sendMessage", {"chat_id": target, "text": content},
                                      retries=1, connection=connection)
-            if not _message_receipt(receipt, target) or receipt["chat"].get("type") != "private":
-                return False
-            if "from" in receipt:
-                sender = receipt["from"]
-                return (isinstance(sender, dict) and sender.get("is_bot") is True
-                        and type(sender.get("id")) is int and sender["id"] == expected_bot_id)
-            return True
+            return _notice_receipt(receipt, target, content, expected_bot_id)
         except Exception:
             return False
 

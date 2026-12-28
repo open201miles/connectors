@@ -263,8 +263,11 @@ After `connect()`, callers with prior approval can use
 `send_private_notice(recipient, content, expected_bot_id=...)`. The positive numeric
 recipient must equal the configured private owner chat. The connected bot ID must
 match. This method makes at most one plain-text send attempt. It never falls back
-to another chat or format. A matching private message receipt confirms API
-acceptance, not that anyone read it. An inconclusive reply can mean the message
+to another chat or format. If the receipt includes text or a sender, each must
+match the request. Media, forwarding, business messages, formatting and unknown
+message fields leave this simple notice unconfirmed. A matching receipt indicates
+API acceptance. It cannot show whether someone read the message.
+An inconclusive reply can mean the message
 was already accepted. Do not retry it automatically.
 
 ### Basic Telegram Usage
