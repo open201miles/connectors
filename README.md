@@ -257,6 +257,16 @@ cd connectors
 pip install -e ".[test,wizard]"
 ```
 
+### One private status notice
+
+After `connect()`, callers with prior approval can use
+`send_private_notice(recipient, content, expected_bot_id=...)`. The positive numeric
+recipient must equal the configured private owner chat. The connected bot ID must
+match. This method makes at most one plain-text send attempt. It never falls back
+to another chat or format. A matching private message receipt confirms API
+acceptance, not that anyone read it. An inconclusive reply can mean the message
+was already accepted. Do not retry it automatically.
+
 ### Basic Telegram Usage
 
 Check that `connect()` succeeds before sending. Reconnect after `disconnect()` or a failed connection attempt. Disconnecting cannot recall a message already in transit. An empty recipient (`""`) uses the configured chat ID. An explicit ID selects the destination. The incoming message filter is independent, so the calling application must check which destinations are allowed.

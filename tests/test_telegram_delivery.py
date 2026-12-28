@@ -360,3 +360,100 @@ def test_disconnect_during_request_construction(transport, second, reconnect):
     assert not thread.is_alive()
     assert outcome == [False]
     assert transport.call_count == 1 + second + reconnect
+
+def test_a_private_notice_needs_the_expected_bot_and_connected_owner(transport):
+    client = bot()
+    assert not client.send_private_notice(17, "Test", expected_bot_id=123)
+    transport.assert_not_called()
+    assert client.connect()
+    assert client.send_private_notice(17, "Prüfung abgeschlossen.", expected_bot_id=123)
+    assert transport.call_count == 2
+    request = transport.call_args.args[0]
+    assert request.full_url.endswith("/sendMessage")
+    assert json.loads(request.data) == {"chat_id": "17", "text": "Prüfung abgeschlossen."}
+    assert client.disconnect()
+    assert not client.send_private_notice(17, "Test", expected_bot_id=123)
+    assert transport.call_count == 2
+
+
+@pytest.mark.parametrize("recipient", ["", None, False, 0, "0", "017", "+17", -17, "18", "17 ", "@someone", "\uff11\uff17"])
+def test_a_notice_never_guesses_or_changes_the_private_chat(transport, recipient):
+    client = bot()
+    assert client.connect()
+    assert not client.send_private_notice(recipient, "Test", expected_bot_id=123)
+    transport.assert_called_once()
+
+
+@pytest.mark.parametrize("owner", ["", None, True, 0, "017", "@name", -17, "18", "17 ", 2 ** 52])
+def test_private_notices_require_one_configured_private_target(transport, owner):
+    client = bot(owner=owner)
+    assert client.connect()
+    target = owner if owner == 2 ** 52 else "17"
+    assert not client.send_private_notice(target, "Test", expected_bot_id=123)
+    transport.assert_called_once()
+
+
+@pytest.mark.parametrize("expected", [None, "123", 0, False, 123.0, -123, 456])
+def test_a_notice_never_substitutes_a_different_bot(transport, expected):
+    client = bot()
+    assert client.connect()
+    assert not client.send_private_notice("17", "Test", expected_bot_id=expected)
+    transport.assert_called_once()
+
+
+@pytest.mark.parametrize("text", [None, 42, "", "   ", "a" * 4097, "\ud800"])
+def test_unusable_notice_is_rejected_locally(transport, text):
+    client = bot()
+    assert client.connect()
+    assert not client.send_private_notice(17, text, expected_bot_id=123)
+    transport.assert_called_once()
+
+
+@pytest.mark.parametrize("bad", [
+    TimeoutError(), response(parse_error()), success(sent(chat=20)), success({**sent(), "chat": {"id": 17}}),
+    success({**sent(), "chat": {"id": 17, "type": "group"}}), success({**sent(), "chat": {"id": 17, "type": "channel"}}),
+    success({**sent(), "from": {"id": 124, "is_bot": True}}),
+    success({**sent(), "from": {"id": 123, "is_bot": False}}),
+    success({**sent(), "from": {"id": 123.0, "is_bot": True}}),
+    success({**sent(), "from": None}), success({**sent(), "date": 0}),
+])
+def test_a_notice_attempt_is_never_repeated_on_an_inconclusive_receipt(transport, bad):
+    client = bot()
+    assert client.connect()
+    transport.side_effect = [bad]
+    assert not client.send_private_notice("17", "Text", expected_bot_id=123)
+    assert transport.call_count == 2
+
+
+@pytest.mark.parametrize("bad", [
+    ValueError("private-detail"), RuntimeError("private-detail"), urllib.error.URLError("private-detail"),
+    response({"ok": False, "error_code": 403, "description": "private-detail"}),
+])
+def test_status_diagnostics_omit_remote_and_transport_text(transport, capsys, bad):
+    client = bot()
+    assert client.connect()
+    transport.side_effect = [bad]
+    assert not client.send_message("17", "Test")
+    captured = capsys.readouterr()
+    assert "private-detail" not in captured.err + captured.out
+
+def test_a_matching_sender_receipt_confirms_the_bot(transport):
+    client = bot()
+    assert client.connect()
+    transport.side_effect = [success({**sent(), "from": {"id": 123, "is_bot": True}})]
+    assert client.send_private_notice("17", "Test", expected_bot_id=123)
+    assert transport.call_count == 2
+
+
+def test_a_late_notice_cannot_cross_connection_changes(transport, monkeypatch):
+    client = bot()
+    assert client.connect()
+    call = client._api_call
+
+    def before_transport(*args, **kwargs):
+        client.disconnect()
+        return call(*args, **kwargs)
+
+    monkeypatch.setattr(client, "_api_call", before_transport)
+    assert not client.send_private_notice("17", "Test", expected_bot_id=123)
+    transport.assert_called_once()

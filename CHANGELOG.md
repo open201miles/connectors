@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Support one explicit plain-text status notice with a matching private owner chat and bot ID. Omit provider and transport text from Telegram error logs.
+
 - Add an optional one-time IMAP inbox count or CalDAV collection check using operator-provided secret references. No event or message content is fetched.
 
 - Telegram sends require a successful connection and a destination. Disconnecting prevents further sends and invalidates pending connection checks. A plain-text retry is limited to one explicit Markdown rejection on the same connection. Timeouts and unrelated errors no longer trigger another send. Reject contradictory delivery receipts and discard late updates when polling has stopped or the connection has changed.
