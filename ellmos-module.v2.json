@@ -15,7 +15,8 @@
   },
   "provides": [
     "connector.messaging",
-    "connector.webhook"
+    "connector.webhook",
+    "connector.account-check"
   ],
   "requires": [],
   "optional": [],

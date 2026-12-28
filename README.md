@@ -215,6 +215,17 @@ sequenceDiagram
 
 ---
 
+## Check an inbox or calendar once
+
+`connectors.account_check.check_account(config, secret_adapter=adapter)` checks read access to a preselected source on explicit request. This helper is independent of the messaging factory. It cannot send messages, edit events or start background polling.
+
+- For `imap` on Python 3.9 or later, set `endpoint` to an address such as `imaps://mail.example.invalid`. After signing in over TLS on port 993, the helper requests only the total and unseen counts for the inbox. It never opens a message. An empty inbox returns two zeros.
+- For `caldav`, supply the HTTPS URL of one calendar collection on port 443, such as `https://calendar.example.invalid/dav/demo/`. A depth-zero `PROPFIND` checks the collection type, authenticated principal and read privilege. The result contains no events or identity.
+
+The operator sets `connector_type` and `auth_type="password_ref"` on a `ConnectorConfig`. Its entire `auth_config` is `{"_secret_refs": {"username": "demo.user", "password": "demo.password"}}`. These names refer to entries in the supplied `SecretAdapter`. Calling `configured(config)` checks the local settings without resolving the references or signing in.
+
+The provider must accept IMAP login or HTTP Basic over verified TLS. Only use an explicitly authorized read account. Redirects, interactive sign-in, OAuth-only services and ambiguous responses are unsupported. An unsuccessful or unconfirmed check returns `{"status": "unavailable"}`. A successful result carries `status: verified` and either `service: mail` with `messages` and `unseen`, or `service: calendar`. It applies to this request only.
+
 ## Governance & Safety Invariants
 
 | Invariant ID | Safety Invariant | Architectural Implementation | Validation & Guarantees |

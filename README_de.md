@@ -219,6 +219,17 @@ sequenceDiagram
 ---
 
 <a id="governance---sicherheits-invarianten"></a>
+## Posteingang oder Kalender einmal prüfen
+
+`connectors.account_check.check_account(config, secret_adapter=adapter)` prüft auf ausdrücklichen Aufruf den Lesezugang zu einer festgelegten Quelle. Dieser Baustein steht neben der Nachrichtenfunktion. Über ihn lassen sich keine Nachrichten versenden, Termine ändern oder Hintergrundabfragen starten.
+
+- Für `imap` ab Python 3.9 erwartet `endpoint` beispielsweise `imaps://mail.example.invalid`. Nach der Anmeldung über TLS auf Port 993 fragt der Baustein ausschließlich die Gesamtzahl und die Zahl der ungelesenen Nachrichten im Posteingang ab. Er öffnet keine Nachricht. Ein leerer Posteingang liefert zweimal null.
+- Für `caldav` ist die vollständige HTTPS-Adresse einer Kalender-Sammlung auf Port 443 erforderlich, etwa `https://calendar.example.invalid/dav/demo/`. Der Aufruf prüft mit `PROPFIND` und Tiefe 0 die Kalenderart, die angemeldete Identität und das Leserecht. Die Antwort enthält keine Termine und keine Identität.
+
+Der Betreiber hinterlegt im `ConnectorConfig` die Art der Verbindung als `connector_type` und setzt `auth_type` auf `password_ref`. `auth_config` enthält ausschließlich `{"_secret_refs": {"username": "demo.user", "password": "demo.password"}}`. Die Namen sind Verweise für den bereitgestellten `SecretAdapter`. `configured(config)` prüft die Einstellungen lokal, ohne die Verweise aufzulösen. Dafür ist keine Anmeldung nötig.
+
+Der Dienst muss IMAP-Anmeldung beziehungsweise HTTP Basic über geprüftes TLS unterstützen. Verwende nur einen ausdrücklich freigegebenen Lesezugang. Weiterleitungen, interaktive Anmeldungen, reine OAuth-Dienste und mehrdeutige Antworten werden nicht unterstützt. Für einen abgelehnten oder unbestätigten Abruf lautet das Ergebnis `{"status": "unavailable"}`. Bei Erfolg gelten `status: verified` und `service: mail` mit `messages` und `unseen` oder `service: calendar` ausschließlich für diesen Abruf.
+
 ## Governance- & Sicherheits-Invarianten
 
 | Invarianten-ID | Sicherheits-Invariante | Architektonische Umsetzung | Nachweise & Garantien |
