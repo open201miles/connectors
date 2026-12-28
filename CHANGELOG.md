@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an optional one-time IMAP inbox count or CalDAV collection check using operator-provided secret references. No event or message content is fetched.
+
 - Telegram sends require a successful connection and a destination. Disconnecting prevents further sends and invalidates pending connection checks. A plain-text retry is limited to one explicit Markdown rejection on the same connection. Timeouts and unrelated errors no longer trigger another send. Reject contradictory delivery receipts and discard late updates when polling has stopped or the connection has changed.
 
 - **Security contact fallback (2026-12-14):** `SECURITY.md` no longer names the retired security and maintainer mailboxes, which do not deliver. Private vulnerability reporting is not enabled for this repository, so `SECURITY.md` adds a detail-free "Security contact request" issue as fallback; there is no monitored security mailbox. The 48-hour / 5-business-day times are best-effort maintainer targets, not a contractual SLA. Badges are unchanged. `test_security_policy_integrity` now requires the fallback and forbids the dead addresses (no new test, so the documented test count stays unchanged); older changelog entries stay historical.
