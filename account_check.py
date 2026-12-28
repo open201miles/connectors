@@ -90,29 +90,84 @@ def _one(parent, tag):
     return children[0]
 
 
+def _leaf(node):
+    _require(len(node) == 0)
+    return (node.text or "").strip()
+
+
+def _members(node, allowed):
+    _require(not (node.text or "").strip())
+    _require(all(child.tag in allowed and not (child.tail or "").strip() for child in node))
+
+
+def _principal(href):
+    # A principal is an identifier. Validate the reference without following it.
+    _require(re.fullmatch(r"[a-zA-Z0-9._~!$&'()*+,;=:@%/?-]+", href))
+    _require(not href.startswith("//") and not re.search(r"%(?![a-fA-F0-9]{2})", href))
+    parsed = urlsplit(href)
+    if parsed.scheme:
+        _require(parsed.scheme in ("https", "http") and parsed.hostname and parsed.username is None)
+        _require(parsed.port is None or parsed.port > 0)
+        _require(all(re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", label)
+                     for label in parsed.hostname.split(".")))
+    else:
+        _require(not parsed.netloc and parsed.path.startswith("/"))
+    _require(not any(part in (".", "..") for part in parsed.path.split("/")))
+
+
 def _collection(raw, host, path):
     _require(len(raw) <= _MAX_RESPONSE and b"\0" not in raw)
     decoded = raw.decode("utf-8-sig")
     _require("<!DOCTYPE" not in decoded and "<!ENTITY" not in decoded)
     root = ET.fromstring(decoded)
     _require(root.tag == _DAV + "multistatus")
+    _require(not any(n.tag in (_DAV + "error", _DAV + "unauthenticated", _DAV + "location") for n in root.iter()))
+    description = _DAV + "responsedescription"
+    _members(root, {_DAV + "response", description})
     resource = _one(root, "response")
-    href = (_one(resource, "href").text or "").strip()
+    _members(resource, {_DAV + "href", _DAV + "propstat", description})
+    href = _leaf(_one(resource, "href"))
     _require(href in (path, f"https://{host}{path}", f"https://{host}:443{path}"))
-    _require(resource.find(_DAV + "status") is None)
     properties = {}
+    requested = {_DAV + name for name in ("resourcetype", "current-user-principal", "current-user-privilege-set")}
     for propstat in resource.findall(_DAV + "propstat"):
-        status = (_one(propstat, "status").text or "").strip()
-        _require(re.fullmatch(r"HTTP/[0-9]+\.[0-9]+ 200(?: .*)?", status))
-        for child in _one(propstat, "prop"):
+        _members(propstat, {_DAV + "status", _DAV + "prop", description})
+        status = _leaf(_one(propstat, "status"))
+        _require(re.fullmatch(r"HTTP/[0-9]\.[0-9] 200(?: [^\r\n]*)?", status))
+        prop = _one(propstat, "prop")
+        _members(prop, requested)
+        for child in prop:
             _require(child.tag not in properties)
             properties[child.tag] = child
+    _require(set(properties) == requested)
     types = properties[_DAV + "resourcetype"]
-    _require(types.find(_DAV + "collection") is not None and types.find(_CALENDAR) is not None)
+    _require(_leaf(_one(types, "collection")) == "" and len(types.findall(_CALENDAR)) == 1)
+    _require(_leaf(types.find(_CALENDAR)) == "")
+    _members(types, {tag.tag for tag in types if tag.tag == _DAV + "collection" or not tag.tag.startswith(_DAV)})
     principal = properties[_DAV + "current-user-principal"]
-    _require(len(principal) == 1 and (_one(principal, "href").text or "").strip())
+    _members(principal, {_DAV + "href"})
+    _principal(_leaf(_one(principal, "href")))
     privileges = properties[_DAV + "current-user-privilege-set"]
+    _members(privileges, {_DAV + "privilege"})
+    for grant in privileges:
+        _require(len(grant) == 1 and _leaf(grant[0]) == "")
+        _members(grant, {grant[0].tag})
     _require(privileges.find(f"{_DAV}privilege/{_DAV}read") is not None)
+
+
+def _body(response):
+    # A bounded HTTPResponse.read(n) can return early without raising IncompleteRead.
+    lengths = response.headers.get_all("Content-Length", [])
+    encodings = response.headers.get_all("Transfer-Encoding", [])
+    _require(len(lengths) <= 1 and len(encodings) <= 1 and not (lengths and encodings))
+    if encodings:
+        _require(encodings[0].strip().lower() == "chunked" and response.chunked)
+    if lengths:
+        text = lengths[0].strip()
+        _require(re.fullmatch(r"[0-9]+", text) and int(text) <= _MAX_RESPONSE)
+    raw = response.read(_MAX_RESPONSE + 1)
+    _require(response.length in (None, 0) and (not lengths or len(raw) == int(text)))
+    return raw
 
 
 def _calendar(host, path, username, password):
@@ -125,7 +180,7 @@ def _calendar(host, path, username, password):
         })
         response = connection.getresponse()
         _require(response.status == 207)
-        _collection(response.read(_MAX_RESPONSE + 1), host, path)
+        _collection(_body(response), host, path)
         return {"service": "calendar", "status": "verified"}
     finally:
         connection.close()

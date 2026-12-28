@@ -1,6 +1,7 @@
 """Read-only account checks. All examples use local transport doubles."""
 
 import io
+from email.message import Message
 import ssl
 import sys
 from unittest.mock import Mock, patch
@@ -111,6 +112,8 @@ DAV = b"""<?xml version="1.0" encoding="utf-8"?>
 def caldav(body=DAV, status=207):
     result = io.BytesIO(body)
     result.status = status
+    result.length = None
+    result.headers = Message()
     client = Mock(spec=["request", "getresponse", "close"])
     client.getresponse.return_value = result
     return client
@@ -211,3 +214,85 @@ def test_runtime_without_imap_timeouts_declines_before_lookup(monkeypatch):
     monkeypatch.setattr(account_check, "sys", Mock(version_info=(3, 8)))
     assert check(config("imap"), resolver) == {"status": "unavailable"}
     resolver.get_secret.assert_not_called()
+
+def _wire_result(body, headers):
+    import http.client
+
+    socket = Mock()
+    socket.makefile.return_value = io.BytesIO(
+        b"HTTP/1.1 207 Multi-Status\r\n" + headers + b"\r\n\r\n" + body)
+    response = http.client.HTTPResponse(socket, method="PROPFIND")
+    response.begin()
+    client = Mock(spec=["request", "getresponse", "close"])
+    client.getresponse.return_value = response
+    with patch("http.client.HTTPSConnection", return_value=client):
+        result = check(config("caldav"))
+    client.close.assert_called_once_with()
+    return result
+
+
+@pytest.mark.parametrize("extra", [1, 100, 65536])
+def test_an_incomplete_response_is_unconfirmed_even_when_the_xml_is_complete(extra):
+    assert _wire_result(DAV, b"Content-Length: %d" % (len(DAV) + extra)) == {"status": "unavailable"}
+
+
+@pytest.mark.parametrize("header", [
+    b"Content-Length: unknown", b"Content-Length: -1", b"Content-Length: +%d" % len(DAV),
+    b"Content-Length: %d\r\nContent-Length: 1" % len(DAV),
+    b"Transfer-Encoding: unknown",
+])
+def test_unclear_body_framing_is_unconfirmed(header):
+    assert _wire_result(DAV, header) == {"status": "unavailable"}
+
+
+@pytest.mark.parametrize("framing", ["length", "close", "chunked"])
+def test_known_complete_responses_are_accepted(framing):
+    header = b"Content-Length: %d" % len(DAV)
+    body = DAV
+    if framing == "close":
+        header = b"Connection: close"
+    if framing == "chunked":
+        header = b"Transfer-Encoding: chunked"
+        body = (b"%x\r\n" % len(DAV)) + DAV + b"\r\n0\r\n\r\n"
+    assert _wire_result(body, header) == {"service": "calendar", "status": "verified"}
+
+
+@pytest.mark.parametrize(("old", "new"), [
+    (b"</D:response>", b"<D:error><D:need-privileges/></D:error></D:response>"),
+    (b"</D:propstat>", b"<D:error><D:need-privileges/></D:error></D:propstat>"),
+    (b"/dav/users/example/", b"not a link"), (b"/dav/users/example/", b"relative"),
+    (b"/dav/users/example/", b"/dav/user/with spaces"), (b"/dav/users/example/", b"//no-path"),
+    (b"/dav/users/example/", b"/dav/users/%ZZ"), (b"/dav/users/example/", b"///"),
+    (b"/dav/users/example/", b"/user/<D:unauthenticated/>"),
+    (b"200 OK", b"200 OK<D:status>HTTP/1.1 403</D:status>"),
+    (b"/dav/demo/", b"/dav/demo/<D:href>/dav/other/</D:href>"),
+    (b"<D:read/>", b"<D:read><D:write/></D:read>"),
+    (b"<D:read/>", b"<D:read/><D:write/>"),
+    (b"<C:calendar/>", b"<C:calendar>unconfirmed</C:calendar>"),
+    (b"<D:collection/>", b"<D:collection/><D:collection/>"),
+    (b"</D:prop>", b"</D:prop><D:status>HTTP/1.1 403 Forbidden</D:status>"),
+    (b"</D:prop>", b"<D:status>HTTP/1.1 403 Forbidden</D:status></D:prop>"),
+    (b"</D:multistatus>", b"<D:status>HTTP/1.1 403</D:status></D:multistatus>"),
+])
+def test_inconsistent_multistatus_cannot_confirm_access(old, new):
+    assert DAV.count(old) == 1
+    assert _wire_result(DAV.replace(old, new), b"Connection: close") == {"status": "unavailable"}
+
+
+@pytest.mark.parametrize("principal", [b"/dav/user%20one/", b"https://calendar.example.invalid/dav/users/1/"])
+def test_valid_principals_and_additional_privileges_remain_supported(principal):
+    xml = DAV.replace(b"/dav/users/example/", principal).replace(
+        b"</D:privilege>", b"</D:privilege><D:privilege><D:write/></D:privilege>")
+    assert _wire_result(xml, b"Connection: close") == {"status": "verified", "service": "calendar"}
+
+@pytest.mark.parametrize("where", [b"response", b"multistatus", b"propstat"])
+def test_a_location_for_another_resource_is_not_confirmation(where):
+    end = b"</D:" + where + b">"
+    body = DAV.replace(end, b"<D:location><D:href>/other/</D:href></D:location>" + end)
+    assert _wire_result(body, b"Connection: close") == {"status": "unavailable"}
+
+
+def test_additional_successful_property_groups_are_valid():
+    body = DAV.replace(b"</D:resourcetype>", b"</D:resourcetype></D:prop><D:status>HTTP/1.1 200 OK"
+                       b"</D:status></D:propstat><D:propstat><D:prop>")
+    assert _wire_result(body, b"Connection: close") == {"service": "calendar", "status": "verified"}
