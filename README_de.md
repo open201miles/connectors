@@ -218,7 +218,6 @@ sequenceDiagram
 
 ---
 
-<a id="governance---sicherheits-invarianten"></a>
 ## Posteingang oder Kalender einmal prüfen
 
 `connectors.account_check.check_account(config, secret_adapter=adapter)` prüft auf ausdrücklichen Aufruf den Lesezugang zu einer festgelegten Quelle. Dieser Baustein steht neben der Nachrichtenfunktion. Über ihn lassen sich keine Nachrichten versenden, Termine ändern oder Hintergrundabfragen starten.
@@ -230,6 +229,7 @@ Der Betreiber hinterlegt im `ConnectorConfig` die Art der Verbindung als `connec
 
 Der Dienst muss IMAP-Anmeldung beziehungsweise HTTP Basic über geprüftes TLS unterstützen. Verwende nur einen ausdrücklich freigegebenen Lesezugang. Weiterleitungen, interaktive Anmeldungen, reine OAuth-Dienste und mehrdeutige Antworten werden nicht unterstützt. Für einen abgelehnten oder unbestätigten Abruf lautet das Ergebnis `{"status": "unavailable"}`. Bei Erfolg gelten `status: verified` und `service: mail` mit `messages` und `unseen` oder `service: calendar` ausschließlich für diesen Abruf.
 
+<a id="governance---sicherheits-invarianten"></a>
 ## Governance- & Sicherheits-Invarianten
 
 | Invarianten-ID | Sicherheits-Invariante | Architektonische Umsetzung | Nachweise & Garantien |
@@ -260,6 +260,20 @@ git clone https://github.com/open201miles/connectors.git
 cd connectors
 pip install -e ".[test,wizard]"
 ```
+
+### Eine private Statusmeldung
+
+Nach `connect()` kann eine Anwendung mit vorheriger Freigabe
+`send_private_notice(recipient, content, expected_bot_id=...)` verwenden. Die
+positive numerische Zielkennung muss mit dem eingerichteten privaten Chat
+übereinstimmen. Auch die Kennung des verbundenen Bots muss passen. Der Aufruf
+versucht den Versand genau einmal als Klartext, ohne Wechsel von Chat oder Format.
+Wenn die Antwort einen Text oder Absender enthält, muss er zum Auftrag passen.
+Bei Medien, Weiterleitungen, geschäftlichen Absendern, Formatierungen oder
+unbekannten Nachrichtenfeldern bleibt die Meldung unbestätigt.
+Eine passende Quittung bestätigt die Annahme durch die API. Sie sagt nichts darüber
+aus, ob jemand die Nachricht gelesen hat. Auch bei einer unklaren Antwort kann
+die Meldung schon angekommen sein. Deshalb nie automatisch wiederholen.
 
 ### Grundlegende Telegram-Nutzung
 

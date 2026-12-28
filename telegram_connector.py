@@ -122,6 +122,30 @@ def _message_receipt(result, target) -> bool:
     return str(chat["id"]) == target
 
 
+def _notice_receipt(receipt, target: str, content: str, bot_id: int) -> bool:
+    """Confirm only the simple private text response used for a routine notice."""
+    if not _message_receipt(receipt, target):
+        return False
+    chat = receipt["chat"]
+    if (chat.get("type") != "private" or chat.get("is_forum", False) is not False
+            or chat.get("is_direct_messages", False) is not False):
+        return False
+    # This operation has no business connection, forwarding, attachments or
+    # formatting. A different or richer result is inconclusive, never replayed.
+    allowed = {"message_id", "date", "chat", "from", "text", "entities", "has_protected_content"}
+    if not receipt.keys() <= allowed:
+        return False
+    if receipt.get("text", content) != content or receipt.get("entities", []) != []:
+        return False
+    if "has_protected_content" in receipt and receipt["has_protected_content"] is not True:
+        return False
+    if "from" not in receipt:
+        return True
+    sender = receipt["from"]
+    return (isinstance(sender, dict) and sender.get("is_bot") is True
+            and type(sender.get("id")) is int and sender["id"] == bot_id)
+
+
 class TelegramConnector(BaseConnector):
     """Telegram Bot API Connector mit Polling-Runtime.
 
@@ -206,6 +230,31 @@ class TelegramConnector(BaseConnector):
             return _message_receipt(result, target)
         except Exception as exc:
             print(f"[Telegram send_message Error] {type(exc).__name__}", file=sys.stderr)
+            return False
+
+    def send_private_notice(self, recipient: str, content: str, *, expected_bot_id: int) -> bool:
+        """Try one plain-text notice for the explicitly selected private chat and bot.
+
+        Callers must obtain permission first. A false result can also mean that the
+        response was lost. Never retry a notice solely on that basis.
+        """
+        target = _target_chat(recipient)
+        if (target != self._default_recipient or not 1 <= len(target) <= 16
+                or not target.isascii() or not target.isdigit() or target.startswith("0") or int(target) >= 2 ** 52
+                or type(expected_bot_id) is not int or not 0 < expected_bot_id < 2 ** 52
+                or not isinstance(content, str) or not content.strip() or len(content) > 4096):
+            return False
+        with self._state_lock:
+            connection = self._connection
+            if (connection is None or self._status != ConnectorStatus.CONNECTED
+                    or not _bot_receipt(self._bot_info) or self._bot_info["id"] != expected_bot_id):
+                return False
+        try:
+            content.encode("utf-8")
+            receipt = self._api_call("sendMessage", {"chat_id": target, "text": content},
+                                     retries=1, connection=connection)
+            return _notice_receipt(receipt, target, content, expected_bot_id)
+        except Exception:
             return False
 
     def get_messages(self, since: Optional[str] = None,
@@ -376,11 +425,7 @@ class TelegramConnector(BaseConnector):
                     if _markup_rejected(method, params, body):
                         return _MARKUP_REJECTED
                     if attempt == retries - 1:
-                        print(
-                            f"[Telegram API Error] {method}: "
-                            f"{body.get('description', 'Unknown error')}",
-                            file=sys.stderr,
-                        )
+                        print(f"[Telegram API Error] {method}", file=sys.stderr)
                     return None
             except ValueError:
                 return None
@@ -405,9 +450,9 @@ class TelegramConnector(BaseConnector):
                           file=sys.stderr)
                     return None
                 time.sleep(2 * (attempt + 1))
-            except urllib.error.URLError as e:
+            except urllib.error.URLError:
                 if attempt == retries - 1:
-                    print(f"[Telegram Network Error] {method}: {e.reason}",
+                    print(f"[Telegram Network Error] {method}",
                           file=sys.stderr)
                     return None
                 time.sleep(2 * (attempt + 1))
@@ -422,7 +467,7 @@ class TelegramConnector(BaseConnector):
                 if attempt < retries - 1:
                     time.sleep(2 * (attempt + 1))
                     continue
-                print(f"[Telegram Exception] {method}: {type(e).__name__}: {e}",
+                print(f"[Telegram Exception] {method}: {type(e).__name__}",
                       file=sys.stderr)
                 return None
 
