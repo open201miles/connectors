@@ -232,6 +232,12 @@ class TelegramConnector(BaseConnector):
             print(f"[Telegram send_message Error] {type(exc).__name__}", file=sys.stderr)
             return False
 
+    def private_inbox(self, *, owner: str, expected_bot_id: int):
+        """Open an explicitly acknowledged private queue on this connection."""
+        from .telegram_inbox import PrivateInbox
+
+        return PrivateInbox(self, owner, expected_bot_id)
+
     def send_private_notice(self, recipient: str, content: str, *, expected_bot_id: int) -> bool:
         """Try one plain-text notice for the explicitly selected private chat and bot.
 

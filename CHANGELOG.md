@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an optional private Telegram inbox with a pinned owner and bot, connection-bound typing and plain replies. The consumer explicitly confirms one update after it has recorded the outcome.
+
 - Support one explicit plain-text status notice with a matching private owner chat and bot ID. Treat conflicting text, other message types and unexpected message fields as unconfirmed. Omit provider and transport text from Telegram error logs.
 
 - Add an optional one-time IMAP inbox count or CalDAV collection check using operator-provided secret references. No event or message content is fetched.
