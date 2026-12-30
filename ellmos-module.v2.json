@@ -1,6 +1,7 @@
 {
   "schema": "ellmos.module.v2",
   "id": "connectors",
+  "version": "1.2.2",
   "display_name": "connectors",
   "description": "Standalone messaging connectors for AI agents with no mandatory dependencies: Telegram, Discord, Signal, WhatsApp, Home Assistant, webhooks, Slack and macOS iMessage.",
   "description_i18n": {"de": "Eigenständige Nachrichtenanbindungen für KI-Agenten ohne Pflicht-Abhängigkeiten: Telegram, Discord, Signal, WhatsApp, Home Assistant, Webhooks, Slack und iMessage unter macOS.", "en": "Standalone messaging connectors for AI agents with no mandatory dependencies: Telegram, Discord, Signal, WhatsApp, Home Assistant, webhooks, Slack and macOS iMessage."},
@@ -43,9 +44,24 @@
     ]
   },
   "source_of_truth": {
-    "type": "local-directory",
+    "type": "git-repository",
     "path": ".",
     "repository": "https://github.com/open201miles/connectors"
   },
+  "interface_slots": [
+    {
+      "id": "telegram_inbox",
+      "label": "Telegram",
+      "surface": "connector",
+      "default_integrated_roles": [
+        "personal-assistant",
+        "ticket-master",
+        "boss-coordinator"
+      ],
+      "allow_unassigned": true,
+      "supports_fallbacks": false,
+      "preoccupied_on_install": false
+    }
+  ],
   "adapters": []
 }

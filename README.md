@@ -213,6 +213,12 @@ sequenceDiagram
 
 ### A private Telegram inbox with explicit confirmation
 
+The v2 module manifest offers the optional `telegram_inbox` interface to compatible hosts.
+Its suggested roles are a starting point for the catalog. Installation leaves it unassigned.
+A host must check the installed source and local permission, ask which existing role revision
+to use and recheck that assignment before delivery. This private inbox has no automatic fallback
+to other agents. Declaring the interface never connects to Telegram or starts a process.
+
 Use a dedicated bot and exactly one consumer. Do not mix this mode with a webhook, `get_messages()` or `poll_loop()`. After `connect()`, open `bot.private_inbox(owner=owner_id, expected_bot_id=bot_id)` using the configured positive decimal owner string and the independently chosen integer bot ID. An ID mismatch blocks access.
 
 1. `item = inbox.receive()` waits for at most one update. An empty poll returns `None`. A malformed batch or a changed connection stops the exchange.
