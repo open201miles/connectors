@@ -211,6 +211,15 @@ sequenceDiagram
 
 ---
 
+### A private Telegram inbox with explicit confirmation
+
+Use a dedicated bot and exactly one consumer. Do not mix this mode with a webhook, `get_messages()` or `poll_loop()`. After `connect()`, open `bot.private_inbox(owner=owner_id, expected_bot_id=bot_id)` using the configured positive decimal owner string and the independently chosen integer bot ID. An ID mismatch blocks access.
+
+1. `item = inbox.receive()` waits for at most one update. An empty poll returns `None`. A malformed batch or a changed connection stops the exchange.
+2. Only direct text from the owner in that same private chat has `item.text`. Other updates have no payload. Skip those without calling the host. Acknowledge them to release the queue. Forwarded messages, business messages and attachments are unsupported.
+3. Before any side effect, record the pending update ID for this bot and owner in durable, private storage. Consult that record on restart. Never repeat an uncertain operation. Use `inbox.typing(item)` for optional feedback and `inbox.reply(item, text)` for one plain reply part. A false result can mean a lost receipt. Stop and reconcile it locally.
+4. Save the outcome, then call `inbox.acknowledge(item)`. The next [Telegram poll](https://core.telegram.org/bots/api#getupdates) confirms that exact update. A restart can redeliver it before confirmation. The connector keeps no durable history.
+
 ## Check an inbox or calendar once
 
 `connectors.account_check.check_account(config, secret_adapter=adapter)` checks read access to a preselected source on explicit request. This helper is independent of the messaging factory. It cannot send messages, edit events or start background polling.

@@ -213,6 +213,15 @@ sequenceDiagram
 
 ---
 
+### Privater Telegram-Eingang mit ausdrücklicher Bestätigung
+
+Verwende einen eigenen Bot mit genau einem Empfänger für die eingehenden Nachrichten. Webhook, `get_messages()` und `poll_loop()` dürfen diesen Bot nicht gleichzeitig abrufen. Nach `connect()` öffnest du den Eingang mit `bot.private_inbox(owner=owner_id, expected_bot_id=bot_id)`. Übergib die konfigurierte positive Chatnummer als Dezimalzeichenfolge und die unabhängig gewählte Botnummer als Ganzzahl. Bei einer Abweichung bleibt der Eingang gesperrt.
+
+1. `item = inbox.receive()` wartet auf höchstens ein Ereignis. Ein leerer Abruf ergibt `None`. Eine fehlerhafte Antwort oder ein Verbindungswechsel beendet den Austausch.
+2. Nur direkter Text des Eigentümers im zugehörigen Privatchat erscheint in `item.text`. Andere Ereignisse enthalten keinen Nutzinhalt. Überspringe und bestätige sie ohne Aufruf des Hosts. Weiterleitungen, Geschäftsnachrichten und Anhänge werden nicht verarbeitet.
+3. Halte die offene Ereignisnummer für diesen Bot und Eigentümer vor jeder Änderung dauerhaft und privat fest. Prüfe den Beleg nach einem Neustart. Wiederhole eine unklare Aktion nie automatisch. Mit `inbox.typing(item)` kannst du die Schreibanzeige einschalten. `inbox.reply(item, text)` sendet einen Teil der Antwort als Klartext. Bei fehlender Bestätigung kann die Nachricht bereits zugestellt sein. Halte an und prüfe das Ergebnis vor Ort.
+4. Speichere das Ergebnis und rufe anschließend `inbox.acknowledge(item)` auf. Der nächste [Abruf bei Telegram](https://core.telegram.org/bots/api#getupdates) bestätigt genau dieses Ereignis. Bis dahin kann es nach einem Neustart wieder eintreffen. Der Connector selbst speichert keinen dauerhaften Verlauf.
+
 ## Posteingang oder Kalender einmal prüfen
 
 `connectors.account_check.check_account(config, secret_adapter=adapter)` prüft auf ausdrücklichen Aufruf den Lesezugang zu einer festgelegten Quelle. Dieser Baustein steht neben der Nachrichtenfunktion. Über ihn lassen sich keine Nachrichten versenden, Termine ändern oder Hintergrundabfragen starten.
