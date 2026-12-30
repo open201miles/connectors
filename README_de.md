@@ -215,6 +215,13 @@ sequenceDiagram
 
 ### Privater Telegram-Eingang mit ausdrücklicher Bestätigung
 
+Das Modul bietet im Manifest die optionale Schnittstelle `telegram_inbox` an. Die genannten
+Rollen sind Vorschläge für den Katalog. Nach der Installation bleibt der Eingang unbesetzt.
+Ein geeigneter Host prüft die installierte Quelle und die lokale Freigabe. Er fragt, welche
+gespeicherte Rollenfassung den Eingang betreuen soll, und prüft die Zuordnung vor jeder
+Übergabe. Der private Eingang wechselt nie von selbst zu einem anderen Agenten. Der Eintrag
+im Katalog startet keinen Prozess und stellt keine Verbindung zu Telegram her.
+
 Verwende einen eigenen Bot mit genau einem Empfänger für die eingehenden Nachrichten. Webhook, `get_messages()` und `poll_loop()` dürfen diesen Bot nicht gleichzeitig abrufen. Nach `connect()` öffnest du den Eingang mit `bot.private_inbox(owner=owner_id, expected_bot_id=bot_id)`. Übergib die konfigurierte positive Chatnummer als Dezimalzeichenfolge und die unabhängig gewählte Botnummer als Ganzzahl. Bei einer Abweichung bleibt der Eingang gesperrt.
 
 1. `item = inbox.receive()` wartet auf höchstens ein Ereignis. Ein leerer Abruf ergibt `None`. Eine fehlerhafte Antwort oder ein Verbindungswechsel beendet den Austausch.
